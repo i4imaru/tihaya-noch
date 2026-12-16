@@ -1264,7 +1264,7 @@ fsBtn.addEventListener('click',async()=>{track('act',{k:'fs'});
 /* ---------- home page, rooms gallery, arrows, keys, swipe, #hash ---------- */
 const home=$('#home');
 function cards(el,onPick){el.innerHTML='';SC.forEach((s,i)=>{const x=ST(s.key),b=document.createElement('button');b.className='card';b.dataset.i=i;
-  b.innerHTML=`<div class="ph"><img alt="" loading="lazy" src="${s.key==='jp'?'assets3/1a1fc2b843058731.jpg':s.key+'/thumb.jpg'}"></div><div class="t"><b></b><span></span></div>`;
+  b.innerHTML=`<div class="ph"><img alt="" loading="lazy" src="${s.key==='jp'?'assets3/c40982199689f5fe.jpg':s.key+'/thumb.jpg'}"></div><div class="t"><b></b><span></span></div>`;
   b.querySelector('b').textContent=x.title;b.querySelector('span').textContent=x.tag;
   b.setAttribute('aria-label',`${x.title}, ${x.place}`);b.addEventListener('click',()=>onPick(i));el.appendChild(b)})}
 function markCur(el,i){el.querySelectorAll('.card').forEach(c=>c.classList.toggle('cur',+c.dataset.i===i))}
@@ -1298,7 +1298,7 @@ $('#langSel').addEventListener('change',e=>setLang(e.target.value,true));
 // hero slideshow: one room plate at a time, loaded lazily
 const slides=(()=>{const box=$('#slides');let i=Math.max(0,lastIdx()),cur_=null,iv=0;
   function show(k){const img=new Image();img.alt='';img.onload=()=>{box.appendChild(img);requestAnimationFrame(()=>requestAnimationFrame(()=>img.classList.add('on')));
-      if(cur_){const old=cur_;old.classList.remove('on');setTimeout(()=>old.remove(),2600)}cur_=img};img.src=SC[k].key==='jp'?'assets3/jp-5f1cf345495e.webp':SC[k].key+'/plate_on.jpg'}
+      if(cur_){const old=cur_;old.classList.remove('on');setTimeout(()=>old.remove(),2600)}cur_=img};img.src=SC[k].key==='jp'?'assets3/jp-73aaf6cee0e2.webp':SC[k].key+'/plate_on.jpg'}
   return {start(){if(iv||reduce&&cur_)return;show(i);if(!reduce)iv=setInterval(()=>{if(home.hidden||started)return;i=(i+1)%SC.length;show(i)},9000)},stop(){clearInterval(iv);iv=0}}})();
 function showHome(){home.hidden=false;home.classList.toggle('live',started);closePicker();openMenu(false);updCta();markCur($('#introGrid'),started?cur:lastIdx());home.focus({preventScroll:true});track('home');if(!started)slides.start()}
 function hideHome(){home.hidden=true;canvas.focus({preventScroll:true})}
