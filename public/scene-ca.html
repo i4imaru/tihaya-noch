@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090f1c">
+<title>Тихая ночь · Двор с топчаном</title>
+<link rel="icon" href="data:,">
+<style>@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/assets3/9ecbdba35fa74f10.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(/assets3/1506fc96971e84d1.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(/assets3/1a025dfce6e6e03b.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'Spectral';
+  font-style: italic;
+  font-weight: 300;
+  font-display: swap;
+  src: url(/assets3/8660f02dba09239d.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'Spectral';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/assets3/2a0198c9448be38a.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'Spectral';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url(/assets3/1e8e5b5769d60148.ttf) format('truetype');
+}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--text:#f3ecdc;--muted:#c0c6d1;--honey:#ffdaa0;--line:#c6d4f42c;--panel:rgba(15,21,35,.89);--edge:clamp(24px,3.8vw,80px);--small:14px}
+html,body{background:#090f1c;overscroll-behavior:none;height:100%;margin:0;overflow:hidden;font:16px/1.45 Nunito,sans-serif;color:var(--text);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{-webkit-user-select:none;user-select:none;isolation:isolate}
+[hidden],.defs{display:none!important}
+button,input,output{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:46px;min-height:46px;touch-action:manipulation;border-radius:40px;padding:0 12px;transition:background .28s,border-color .28s,color .28s}
+button:disabled{opacity:.52;cursor:default}
+button svg{width:23px;height:23px;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
+button[aria-pressed=true],button[aria-current=true],button.selected{color:var(--honey)}
+:focus-visible{outline:2px solid var(--honey);outline-offset:3px}
+#world:focus-visible{outline-offset:-4px;outline-color:#ffdaa088}
+@media (hover:hover){button:hover:enabled{background-color:#ffe8b717}button:hover:enabled:not(.primary){color:var(--honey)}}
+button:active{background:#ffdf9a26}
+#stage,#world,#shade,#curtain,#wake,#load,#dimmer{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
+#stage{z-index:0;background:#080e1a center center /cover no-repeat}
+#world{touch-action:none;cursor:grab}#world:active{cursor:grabbing}
+#shade,#curtain,#dimmer{pointer-events:none;opacity:0}
+#shade,#dimmer{background:#000;transition:opacity .46s}
+#curtain{background:#090e18;transition:opacity .42s ease-in-out}
+#dimmer{z-index:10;transition:opacity 1.1s linear}
+#wake{border:none;border-radius:0;z-index:18;background:#000;cursor:none;outline:0}
+#wake:hover:enabled{background:black}
+#load{z-index:20;background:#090e17;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fae3c2;gap:5px;font:italic 300 clamp(32px,3.5vw,58px) Spectral,serif;transition:opacity .8s}
+#load small{font:400 15px Nunito,sans-serif;letter-spacing:.02em;color:#a8b2c7}
+.crescent{font:52px Georgia,serif;transform:rotate(-25deg);color:var(--honey)}
+.ready #load{opacity:0;pointer-events:none}
+.chrome{position:fixed;z-index:2;display:flex;left:0;right:0;align-items:center;justify-content:space-between;padding-inline:max(var(--edge),env(safe-area-inset-left)) max(var(--edge),env(safe-area-inset-right));pointer-events:none;transition:opacity .36s;text-shadow:0 1px 5px #090e1b;line-height:1.2}
+.chrome button{text-shadow:inherit;font-weight:600}
+.chrome>*{pointer-events:auto}
+header{top:0;padding-top:max(24px,3.8vh,env(safe-area-inset-top));padding-bottom:85px;background:linear-gradient(#050c1ab0,#050c1a55 40%,transparent)}
+.word{display:flex;align-items:center;gap:13px;font:italic 400 clamp(29px,2.1vw,39px)/1.1 Spectral,serif;letter-spacing:-.04em;color:#fff0d6;pointer-events:none}
+.mark{width:37px;height:37px;color:var(--honey);filter:drop-shadow(0 1px 8px #f4b65d33)}
+.actions{display:flex;align-items:center;gap:10px}
+.actions button,#timer,.disc,nav{background:#0b1325a8;box-shadow:0 4px 25px #0a10231e,inset 0 1px #ffffff08;border:1px solid #c6d4f433;-webkit-backdrop-filter:blur(19px);backdrop-filter:blur(19px)}
+.actions button{font-size:15px;width:46px;padding:0}
+#views{width:auto;padding:0 18px;font-size:15px}
+footer{bottom:0;padding-bottom:max(28px,4.35vh,env(safe-area-inset-bottom));padding-top:120px;background:linear-gradient(transparent,#070c1e6b 44%,#050b19d9)}
+nav{display:flex;gap:3px;border-radius:48px;padding:6px;position:absolute;left:50%;transform:translateX(-50%)}
+nav button{flex-direction:column;gap:6px;position:relative;font-size:13px;letter-spacing:.01em;height:63px;min-width:76px;padding:0 11px;border-radius:35px}
+nav button[aria-pressed=true]{background:linear-gradient(118deg,#fbd2992a,#ffe5b915);border-color:#f8cc8c33}
+#rain:not([data-level="0"])::after{content:attr(data-level);position:absolute;right:14px;top:7px;font-size:11px;line-height:1;color:var(--honey)}
+.melody{text-align:left;padding:4px 10px 4px 3px;margin-left:-4px;gap:14px}
+.disc{display:flex;justify-content:center;align-items:center;border-radius:50%;height:48px;width:48px;color:var(--honey);background:#121c2cbb;border-color:#fbd4926b}
+.disc svg{width:21px;height:21px;stroke-width:1.25}
+.track{display:flex;gap:5px;flex-direction:column}
+.track>span{font:italic 400 clamp(18px,1.35vw,25px)/1.15 Spectral,serif;letter-spacing:-.018em}
+.track small{font-size:13px;color:var(--muted)}
+#timer{font-size:15px;padding:0 19px;font-variant-numeric:tabular-nums;gap:9px}
+.idle .chrome{opacity:0;transition-duration:1.45s}.idle .chrome *,.idle .chrome{pointer-events:none}.idle #world{cursor:none!important}
+#notice,#tip{position:fixed;z-index:4;pointer-events:none;border-radius:32px;padding:10px 19px;border:1px solid var(--line);font-size:15px;background:#0a1326db;backdrop-filter:blur(14px);max-width:90vw}
+#notice{left:50%;bottom:calc(max(28px,4.35vh) + 99px);transform:translateX(-50%);opacity:0;transition:opacity .4s;text-align:center;width:max-content}
+#tip{font-size:14px;padding:7px 14px;white-space:nowrap}
+dialog{background:transparent;color:inherit;border:0;padding:0;width:calc(100% - 32px);max-width:425px;max-height:calc(100dvh - 26px);border-radius:29px;box-shadow:0 24px 160px #0007;overscroll-behavior:contain;scrollbar-color:#8792a43d transparent;scrollbar-width:thin}
+dialog::backdrop{background:#0309188c;-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
+.panel{padding:24px 28px 28px;border:1px solid #c3d6f434;border-radius:29px;background:linear-gradient(155deg,#1d2b40f7,#0d1423fc)}
+.row,.group,form,form label{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h2{font:italic 400 30px/1.25 Spectral,serif;margin:0;letter-spacing:-.027em}
+button[data-close]{padding:0}
+.panel button[data-close]{margin-right:-10px;color:var(--muted)}
+.panel p{margin:17px 0;color:var(--muted);font-size:15px}
+.panel .hint{font-size:14px;line-height:1.5;margin:17px 0 0}
+#gallery{max-width:872px}
+.views{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:18px}
+.views button{position:relative;display:flex;align-items:end;justify-content:start;padding:12px;border:1px solid var(--line);aspect-ratio:1.28;border-radius:16px;isolation:isolate;overflow:hidden;text-align:left;font-size:15px;line-height:1.2;font-weight:600}
+.views button::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 27%,#061023da)}
+.views button img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.views button[aria-current=true]{border-color:#ffdc99aa}
+.levels{display:grid;gap:3px;margin:17px 0}
+.levels .level{display:grid;align-items:center;grid-template-columns:105px 1fr 44px;gap:11px}
+.levels output{text-align:right;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+input{cursor:pointer;accent-color:var(--honey)}
+input[type=range]{width:100%;margin:0;height:44px}
+.group{gap:7px;margin:12px 0 18px}
+.group button,.wide,.practice button{background:#abbdd011;border:1px solid var(--line)}
+.group button{flex:1;padding:0 8px;font-size:15px}
+.group button[aria-pressed=true],button.selected{background:#ffdaa216;border-color:#ffdaa266}
+#mix p.caption{margin:0}
+#looks button{flex:auto}
+.switch{min-height:49px}.switch label{cursor:pointer;flex:1;line-height:2.6}
+.switch input{appearance:none;position:relative;background:#8394ac40;width:45px;height:26px;border-radius:24px;margin:0}
+.switch input:before{content:'';position:absolute;inset:4px auto 4px 4px;width:18px;border-radius:50%;background:#c9d2dd;transition:transform .28s}
+.switch input:checked{background:#f9c77848}
+.switch input:checked:before{transform:translateX(19px);background:var(--honey)}
+.wide{width:100%;margin-top:16px}
+form{flex-wrap:wrap;font-size:14px}
+form input{width:68px;min-height:46px;border-radius:14px;text-align:center;border:1px solid var(--line);background:#03102352;font:inherit;appearance:textfield;cursor:text}
+form input::-webkit-inner-spin-button{appearance:none}
+.primary{padding:0 23px;font-weight:700;background:#f6d69e;color:#252236}
+@media(hover:hover){.primary:hover:enabled{background:#ffe5b7}}
+#air{box-shadow:none;padding:0;text-align:center}
+#air::backdrop{background:#050a16b8;backdrop-filter:blur(16px)}
+.practice p{color:var(--muted)}
+.center{position:relative;display:grid;place-items:center;min-height:min(65dvh,385px)}
+#phase{font:italic 300 36px Spectral,serif}
+#halo{position:absolute;width:min(64vw,45dvh,255px);aspect-ratio:1;border:1px solid #fbd3957a;border-radius:50%;background:radial-gradient(#ffe8ba17,#ffcf8c30);box-shadow:0 0 45px #f7c99022,inset 0 0 18px #f7c9901b;transform:scale(.62)}
+#halo:before,#halo:after{content:'';position:absolute;inset:-9%;border:1px solid #ffdc9140;border-radius:50%}#halo:after{inset:-17%;opacity:.48}
+.practice button{padding:0 23px;margin-bottom:12px}
+
+@media(max-width:980px){
+ :root{--edge:24px}
+ nav{gap:0}nav button{min-width:64px;font-size:12px;padding:0 6px}
+ .melody{gap:9px}.track>span{font-size:17px}
+}
+@media(max-width:850px) and (min-height:501px){
+ :root{--edge:clamp(15px,5vw,36px)}
+ footer.chrome{padding-bottom:max(18px,env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr auto;row-gap:14px;background:linear-gradient(transparent,#070c1e49 24%,#050b19eb)}
+ nav{grid-column:span 2;grid-row:2;justify-self:center;position:static;transform:none;width:min(100%,460px)}
+ nav button{min-width:0;flex:1}
+ .melody{justify-self:start}
+ #notice{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 164px)}
+}
+@media(max-width:680px){
+ header{padding-top:max(18px,env(safe-area-inset-top))}
+ .word{font-size:25px;gap:7px}.mark{width:28px;height:28px}
+ #views span{display:none}#views,.actions button{width:44px;min-width:44px;min-height:44px;padding:0}
+ .actions{gap:5px}.actions svg{width:21px;height:21px}
+ .views{grid-template-columns:repeat(2,1fr)}
+ .views button{aspect-ratio:1.55}
+ .disc{height:44px;width:44px}
+ .panel{padding:18px 19px 23px}
+ #rain:not([data-level="0"])::after{right:7px}
+ #timer{font-size:14px;padding:0 12px;gap:7px}
+ .track{gap:3px}
+ #tip{display:none}
+}
+@media(max-width:390px){
+ :root{--edge:12px}
+ .word{font-size:23px}
+ nav{padding:4px}nav button{height:58px;font-size:11px}
+ .track>span{font-size:15px}.track small{font-size:12px}
+ #timer{padding:0 9px;font-size:13px}
+ .levels .level{gap:7px;grid-template-columns:97px 1fr 40px;font-size:15px}
+ form .primary{flex:1}form label{flex:1}
+}
+@media(max-width:348px){
+ .track>span{display:none}.track small{font-size:14px}.word{font-size:21px;gap:3px}
+ .views button{font-size:14px;padding:7px}.group{gap:4px}.group button{min-width:0}
+}
+@media(max-height:500px){
+ :root{--edge:16px}
+ header{padding-block:max(11px,env(safe-area-inset-top)) 42px}
+ footer{padding-block:50px max(16px,env(safe-area-inset-bottom))}
+ nav{padding:3px}nav button{min-width:57px;gap:2px;height:48px;font-size:11px}
+ .track>span,#views span{display:none}.track small{font-size:14px}#views{padding:0;width:46px}
+ #timer{font-size:14px;padding:0 12px}
+ #notice{bottom:90px}
+ #phase{font-size:26px}
+}
+@media(max-height:500px) and (max-width:640px){
+ .track,#timer span{display:none}#timer{padding:0}.disc{width:44px;height:44px}
+ .melody{padding:0}nav button{min-width:46px;padding:0 3px}
+}
+@media(max-height:500px) and (max-width:415px){
+ :root{--edge:8px}nav button{font-size:0;gap:0;min-width:40px;padding:0;height:44px}
+ #rain:not([data-level="0"])::after{top:0;right:3px}
+}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+.still *{transition-duration:.05s}
+
+
+/* Keep each target in its own grid cell, including during orientation changes. */
+@media(min-width:851px),(max-height:500px){
+ footer.chrome{display:grid;grid-template-columns:1fr auto 1fr}
+ nav{position:static;transform:none;justify-self:center}
+ .melody{justify-self:start}
+ #timer{justify-self:end}
+}
+@media(min-width:851px) and (max-width:980px){
+ .track>span{display:none}
+}
+@media(min-width:349px) and (max-width:399px) and (min-height:501px){
+ :root{--edge:12px}
+ .melody{gap:7px}.track>span{font-size:15px}
+ #timer{font-size:13px;padding:0 9px}
+}
+@media(max-height:500px) and (max-width:660px){
+ .track,#timer span{display:none}#timer{padding:0}.disc{width:44px;height:44px}
+ .melody{padding:0}
+}
+@media(max-height:500px) and (max-width:420px){
+ :root{--edge:4px}nav button{font-size:0;gap:0;min-width:42px}
+}
+
+
+.chrome,dialog .panel,.practice,#notice,#tip{filter:brightness(var(--ui-bright,1))}
+.level button{padding:0 6px;gap:7px;margin-left:-7px;justify-content:start;font-size:15px}
+.level button svg{width:18px;height:18px}
+.level span{padding-left:0}
+.level input{min-width:0}
+.levels .level{line-height:1.15}
+@media(max-height:700px){.levels{margin-block:8px}.panel{padding-block:14px 18px}.switch{min-height:44px}.group{margin-bottom:11px}.panel .hint{margin-top:11px}.wide{margin-top:9px}}
+@media(max-width:350px){.levels .level{grid-template-columns:89px 1fr 39px}.switch{font-size:14px}.level button{font-size:14px;gap:4px}}
+@media(max-height:500px) and (max-width:348px){nav button{min-width:39px}nav{gap:0;padding:2px}.actions{gap:3px}.word{font-size:19px}}
+
+
+@media (min-width:681px) and (max-width:800px){.views button{padding:9px;font-size:13px}}
+#gallery{max-width:854px}.views{grid-template-columns:repeat(4,1fr);margin:14px 0}.views button{aspect-ratio:1.55}
+#allPrints{margin-top:5px}
+#gallery .hint{margin-top:12px}
+#gallery .views button[data-art]{border-color:#e0bb816b}
+#gallery .views button[data-art][aria-current=true]{border-color:var(--honey)}
+#printViewer{padding:0;max-width:none;max-height:none;width:100%;height:100%;border-radius:0;box-shadow:none;background:transparent;overflow:hidden}
+#printViewer::backdrop{background:rgba(3,8,16,.91);backdrop-filter:blur(19px)}
+.lightbox{position:absolute;inset:max(16px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;filter:brightness(var(--ui-bright,1));pointer-events:none}
+.lightbox>*{pointer-events:auto}
+#printImage{position:static;display:block;width:auto;height:auto;max-height:calc(100% - 88px);max-width:100%;object-fit:contain;filter:brightness(.79) sepia(.06);touch-action:pan-y;box-shadow:0 12px 60px #0006}
+.lightbox button{background:#121c2ddb;border-color:var(--line);padding:0}
+.lightbox .exit{position:absolute;right:max(12px,env(safe-area-inset-right));top:4px;z-index:2}
+.flip{width:min(420px,95vw);display:grid;grid-template-columns:46px 1fr 46px;align-items:center;text-align:center;gap:8px;line-height:1.25}
+.flip small{display:block;color:#a6aec1;font-size:13px;font-variant-numeric:tabular-nums;margin-top:3px}
+#count{letter-spacing:.07em}
+#printName{font:italic 400 clamp(18px,3.8vw,22px)/1.2 Spectral,serif;color:#f6e1bb}
+@media(max-width:680px){.views{grid-template-columns:repeat(2,1fr)}.views button{aspect-ratio:1.7}.lightbox .exit{right:1px}}
+@media(max-height:500px){.lightbox{inset:8px 12px;gap:6px}.lightbox .exit{right:6px}#printImage{max-height:calc(100% - 66px)}}
+
+
+
+
+
+#bake-test{pointer-events:auto;color:#ebefff;border:1px solid #fff3;border-radius:26px;padding:0 16px;min-height:44px;background:#0a1321bf;width:auto;cursor:pointer;font:600 14px Nunito,system-ui}
+#bake-test[aria-pressed=true]{color:#ffe0a6;border-color:#ffc48e78}
+@media(max-width:500px){#bake-test{font-size:12px;padding:0 9px}}@media(max-width:360px){#bake-test{font-size:11px;padding:0 5px}}
+</style>
+<style>
+.mode3{display:inline-flex;align-items:center;padding:3px;border-radius:28px;background:#0d1421dd;border:1px solid #fff3;backdrop-filter:blur(14px);color:#fff3dd;box-sizing:border-box;pointer-events:auto}
+.mode3[hidden]{display:none}
+.mode3 button,.mode3 span{box-sizing:border-box;display:inline-flex;gap:6px;align-items:center;justify-content:center;min-height:34px;padding:0 12px;border:0;border-radius:24px;font:700 13px/1 Nunito,system-ui;color:inherit;white-space:nowrap;letter-spacing:0;background:transparent;width:auto}
+.mode3 span{background:#ffdfaa20;color:#ffdb9e}
+.mode3 button{cursor:pointer;min-width:48px}
+.mode3 button:hover,.mode3 button:focus-visible{background:#ffffff17;color:#ffe1ab}
+.mode3 svg{height:16px;width:16px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linejoin:round}
+@media(max-width:560px){.mode3 button,.mode3 span{padding:0 9px;font-size:12px;gap:4px}}
+@media(max-width:370px){.mode3 svg{display:none}.mode3 button,.mode3 span{padding:0 7px}}
+ header .mode3{flex-shrink:0}@media(max-width:370px){header.chrome{padding-inline:7px}header .actions{gap:3px}}</style><meta name="robots" content="noindex"><style>#bake-test{display:none!important}</style></head><body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M2 8q0-2 2-2h3l2-3h6l2 3h3q2 0 2 2v10q0 2-2 2H4q-2 0-2-2Z"/><circle cx="12" cy="12.5" r="4"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+<symbol id="i-small" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4M4 15h5v5m6 0v-5h5"/></symbol>
+<symbol id="i-mix" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.7Q7 3 8.5 4l12 7q1.5 1 0 2l-12 7Q7 21 7 19Z"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><path stroke-width="3.7" d="M8 5v14m8-14v14"/></symbol>
+<symbol id="i-lamp" viewBox="0 0 24 24"><path d="M7.8 3H16l4.4 10H3.5zM12 13v8M8 21h8M17 13v4"/></symbol>
+<symbol id="i-tv" viewBox="0 0 24 24"><path d="M3 19V5l8-2v18l-8-2M11 5h10v14H11m-3-7h.2"/></symbol>
+<symbol id="i-rain" viewBox="0 0 24 24"><path d="M5 14a4.5 4.5 0 1 1 1-9 6.4 6.4 0 0 1 11.6 2 3.9 3.9 0 1 1 1 7M9 13l-2 5m7-5-3 8m7-5-1 3"/></symbol>
+<symbol id="i-quiet" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 10l5 5m-5 0 5-5"/></symbol>
+<symbol id="i-audio" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+<symbol id="i-time" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9m0 4v5l3 2"/><path d="M16 2h5l-4 5h4" fill="none"/></symbol>
+<symbol id="i-breathe" viewBox="0 0 24 24"><circle cx="12" cy="9" r="6.8"/><circle cx="8.8" cy="14" r="6.8"/><circle cx="15.2" cy="14" r="6.8"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 15.1A9 9 0 1 1 9 3.4 9.2 9.2 0 0 0 20 15Z"/><path d="M16 3v6m-3-3h6"/></symbol>
+</svg>
+<main id="stage">
+<canvas id="world" aria-label="Комната. Поверни камеру перетаскиванием. Для выбора ракурса нажми одну из цифровых клавиш." tabindex="0"></canvas>
+<div id="curtain"></div>
+<div id="shade"></div>
+</main>
+<div id="load"><div class="crescent">☾</div><span>Тихая ночь</span><small id="loading">Зажигаем фонарь…</small></div>
+<header class="chrome"><div class="mode3"><button id="back3">Оригинал</button><span><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 1 18 5.5V14.5L10 19 2 14.5V5.5Z M2 5.5 10 10 18 5.5 M10 10V19"/></svg>3D</span></div>
+<button id="bake-test" aria-pressed="true" title="Сравнить освещение · G">B · Отражённый свет</button>
+<div class="actions"><button id="pick3" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg><span></span></button>
+<style>#pick3{width:auto;padding:0 16px;font-size:15px;gap:7px}@media(max-width:850px){#pick3 span{display:none}#pick3{padding:0;min-width:44px;width:44px}}@media(max-width:395px){header.chrome{padding-inline:6px}header .actions{gap:2px}header .actions button,#pick3,#views{width:39px;min-width:39px}header .mode3 button,header .mode3 span{padding:0 6px}}</style>
+<script>{const b=document.getElementById('pick3'),label=new URLSearchParams(location.search).get('rooms')||'Комнаты';b.querySelector('span').textContent=label;b.title=label;b.setAttribute('aria-label',label);b.onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});if(parent===window)location.href='/#rooms';else parent.postMessage('tn:rooms',location.origin)}}</script>
+
+<button id="views" data-i="camera" aria-haspopup="dialog" aria-label="Ракурсы" title="Ракурсы · V"><span>Ракурсы</span></button>
+<button id="adjust" data-i="mix" aria-haspopup="dialog" title="Свет и звук" aria-label="Свет и звук"></button>
+<button id="full" data-i="full" title="Полный экран · F" aria-label="Полный экран"></button>
+</div>
+</header>
+<footer class="chrome">
+<button class="melody" id="music" aria-label="После заката · включить музыку" aria-pressed="false" title="Музыка · M">
+<span class="disc" data-i="play"></span><span class="track"><small id="record">Музыка</small><span>После заката</span></span></button>
+<nav aria-label="В комнате">
+<button id="lamp" data-i="lamp" aria-pressed="true" title="Свет · Пробел">Свет</button>
+<button id="tv" data-i="tv" aria-pressed="false" title="Ворота · T">Ворота</button>
+<button id="rain" data-i="rain" aria-pressed="false" title="Дождь · R">Дождь</button>
+<button id="breath" data-i="breathe" aria-haspopup="dialog">Дыхание</button>
+<button id="sound" data-i="quiet" aria-pressed="false" title="Звуки комнаты · Q">Фон</button>
+</nav>
+<button id="timer" aria-label="Таймер сна" data-i="time" aria-haspopup="dialog"><span>Таймер сна</span></button>
+</footer>
+<div id="notice" role="status"></div>
+<div id="tip" hidden></div>
+<dialog id="gallery" aria-labelledby="galleryTitle"><div class="panel">
+<div class="row"><h2 id="galleryTitle">Ракурсы</h2><button data-close data-i="x" aria-label="Закрыть"></button></div>
+
+<div class="views"></div>
+<p class="hint">Поверни камеру мышью или пальцем. Погладь кота, включи абажур, открой ворота или нажми на чай. Выбирай ракурсы клавишами 1–9 и 0.</p>
+</div></dialog>
+<dialog id="mix" aria-labelledby="mixTitle"><div class="panel">
+<div class="row"><h2 id="mixTitle">Свет и звук</h2><button data-close data-i="x" aria-label="Закрыть"></button></div>
+<div class="levels">
+<label class="level"><span>Яркость</span><input id="brightness" aria-label="Яркость" type="range" min="10" max="100" value="92"><output></output></label>
+<div class="level"><button data-bus="sound" data-i="quiet" type="button" aria-label="Звуки комнаты">Комната</button><input id="ambience" aria-label="Громкость комнаты" type="range" min="0" max="100" value="39"><output></output></div>
+<div class="level"><button data-bus="music" data-i="play" type="button" aria-label="Музыка">Музыка</button><input id="volume" aria-label="Громкость музыки" type="range" min="0" max="100" value="45"><output></output></div>
+</div>
+<p class="caption">Свечение и частицы</p>
+<div class="group" id="looks"><button data-fx="0">Выкл.</button><button data-fx="0.57">Мягко</button><button data-fx="1">Полностью</button></div>
+<div hidden><div class="row switch"><label for="tilt3">Наклон телефона</label><input id="tilt3" type="checkbox" role="switch" aria-describedby="tiltHint"></div><div style="font-size:13px;opacity:.82;margin:0 0 8px;line-height:1.35" role="status" id="tiltHint"></div></div><div class="row switch"><label for="still">Меньше движения</label><input id="still" type="checkbox" role="switch"></div>
+<div class="row switch"><label for="savePower">Экономия энергии</label><input id="savePower" type="checkbox" role="switch"></div>
+<div class="row switch"><label for="keepPanel">Всегда показывать кнопки</label><input id="keepPanel" type="checkbox" role="switch"></div>
+<button class="wide" id="dark" data-i="moon">Погасить экран</button>
+<p class="hint">Коснись экрана, чтобы вернуться. Звук продолжится до конца таймера или пока ты его не выключишь.</p>
+</div></dialog>
+<dialog id="timing" aria-labelledby="timerTitle"><div class="panel">
+<div class="row"><h2 id="timerTitle">Таймер сна</h2><button data-close data-i="x" aria-label="Закрыть"></button></div>
+<p id="timeinfo">Выбери время в минутах. Свет и звук плавно угаснут перед сном.</p>
+<div class="group" id="minutes"><button>5</button><button>15</button><button>30</button><button>45</button><button>60</button></div>
+<form id="choose"><label>Свой интервал<input type="number" id="amount" min="1" max="720" required value="30">мин</label><button class="primary">Начать</button></form>
+<button id="cancel" class="wide" hidden>Остановить таймер</button>
+</div></dialog>
+<dialog id="air" aria-label="Дыхание">
+<div class="practice">
+<p>Дыши в удобном ритме</p>
+<div class="center"><div id="halo"></div><span id="phase" aria-live="polite">Вдох</span></div>
+<button data-close>Завершить</button>
+</div>
+</dialog>
+<button id="wake" aria-label="Вернуться в комнату" hidden></button>
+<script>
+ const exit3=document.getElementById('back3');
+ exit3.textContent=new URLSearchParams(location.search).get('original')||'Оригинал';
+ exit3.onclick=()=>{if(parent!==window)parent.postMessage('tn:exit',location.protocol==='file:'?'*':location.origin);else location.href='/#ca'};
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.fullscreenElement&&!document.querySelector('dialog[open],.panel:not([hidden])'))exit3.click()},true);
+ new MutationObserver((m,o)=>{if(document.body.classList.contains('ready')){parent.postMessage('tn:ready',location.protocol==='file:'?'*':location.origin);o.disconnect()}}).observe(document.body,{attributes:true,attributeFilter:['class']});
+ </script><script type="module">
+const files={"room/andesite.webp":"/assets3/9cb9cebec524ce89.webp","room/andesite_n.webp":"/assets3/f3eaf6e3331101c8.webp","room/andesite_r.webp":"/assets3/0c11b49855712b9a.webp","room/bakelite.webp":"/assets3/959cc67d6fb63ce3.webp","room/bakelite_n.webp":"/assets3/a7e9d06012c95935.webp","room/bakelite_r.webp":"/assets3/dd299de65c45aa6a.webp","room/beni.webp":"/assets3/50fab900426f3377.webp","room/beni_n.webp":"/assets3/f56ceedae1c7baae.webp","room/beni_r.webp":"/assets3/6b2ab2282edef768.webp","room/bounce.webp":"/assets3/8b9b93c3bbc6b98e.webp","room/brass.webp":"/assets3/c7b47416c630793e.webp","room/brass_n.webp":"/assets3/956e5a46db99f04a.webp","room/brass_r.webp":"/assets3/fdd31ed151283093.webp","room/celadon.webp":"/assets3/78c8b35c70e90f79.webp","room/celadon_n.webp":"/assets3/ede606dfe90f4971.webp","room/celadon_r.webp":"/assets3/6ffdede928f123d4.webp","room/chime.mp3":"/assets3/fff6fd0c96c94ec0.mp3","room/enamel.webp":"/assets3/5e9b5658f2365185.webp","room/enamel_n.webp":"/assets3/d2d34dc120320059.webp","room/enamel_r.webp":"/assets3/88965112f50bb05c.webp","room/flank.webp":"/assets3/5c2610fd3e6a670d.webp","room/frogs.mp3":"/assets3/2493fc0020e8d382.mp3","room/hall.webp":"/assets3/bfc66e077a5fa988.webp","room/hinoki.webp":"/assets3/62329b02c2739fb3.webp","room/hinoki_n.webp":"/assets3/c48be87be23b84c4.webp","room/hinoki_r.webp":"/assets3/328be7bb1f2601d0.webp","room/kuri.webp":"/assets3/a4e933a6cd384abc.webp","room/kuri_n.webp":"/assets3/ff4f48f1c53b923f.webp","room/kuri_r.webp":"/assets3/41fd3c6278332cbc.webp","room/linen.webp":"/assets3/a100386b9a079767.webp","room/linen_n.webp":"/assets3/3e3b4aaccbbaa9d6.webp","room/linen_r.webp":"/assets3/ab4a8c6a8e1886ba.webp","room/music.mp3":"/assets3/65f3375dc2f276d3.mp3","room/muzzle.webp":"/assets3/b5239aef4ded5732.webp","room/night1.mp3":"/assets3/f3385c7ff0138881.mp3","room/orinuno.webp":"/assets3/f51baf7bea4f091a.webp","room/orinuno_n.webp":"/assets3/9a2e0c95b932408d.webp","room/orinuno_r.webp":"/assets3/5559eb66b7937940.webp","room/plafond.webp":"/assets3/043ea855e43003b9.webp","room/plafond_n.webp":"/assets3/1b0e1143fde741f1.webp","room/plafond_r.webp":"/assets3/8d9a276c8e24cd1f.webp","room/purr.mp3":"/assets3/14b5c710c8a17426.mp3","room/rain1.mp3":"/assets3/1e720be96821f6e4.mp3","room/rain2.mp3":"/assets3/64dfa08895fcfc73.mp3","room/rain3.mp3":"/assets3/7de6dbdad1f16571.mp3","room/straight.webp":"/assets3/c612849a848fdf52.webp","room/straight_n.webp":"/assets3/4e4ccf9dc7696c09.webp","room/straight_r.webp":"/assets3/cae6e105a190f8c2.webp","room/sugi.webp":"/assets3/b5653e8eb749f056.webp","room/sugi_n.webp":"/assets3/982522a0b997302e.webp","room/sugi_r.webp":"/assets3/2d97177518c30fdf.webp","room/tabby.webp":"/assets3/88ad52000229e372.webp","room/tatami.webp":"/assets3/1547359f6f65dcb8.webp","room/tatami_n.webp":"/assets3/e124b7f5bbf3c220.webp","room/tatami_r.webp":"/assets3/0e88428a17155015.webp","room/tsuchi.webp":"/assets3/c79d3cb59ec743e5.webp","room/tsuchi_n.webp":"/assets3/d791b529877c740b.webp","room/tsuchi_r.webp":"/assets3/709c896a8d3f361b.webp","room/urushi.webp":"/assets3/10bcbd07b849d55e.webp","room/urushi_n.webp":"/assets3/368482cdbfded749.webp","room/urushi_r.webp":"/assets3/17cebdf9f0ee134c.webp","room/washi.webp":"/assets3/cce748eff0e9c950.webp","room/washi_n.webp":"/assets3/652f8b866fea42b8.webp","room/washi_r.webp":"/assets3/6814138bfeb55c8e.webp","room/weft.webp":"/assets3/351a467e5806f39a.webp","room/v0.jpg":"/assets3/ca-e83d0f8997ef6440.jpg","room/v1.jpg":"/assets3/ca-36224e2f1aec16bd.jpg","room/v2.jpg":"/assets3/ca-f29963ae53271ebb.jpg","room/v3.jpg":"/assets3/ca-82a75585f4793126.jpg","room/v4.jpg":"/assets3/ca-d81638daae557235.jpg","room/v5.jpg":"/assets3/ca-4c3527dbac229c0a.jpg","room/v6.jpg":"/assets3/ca-b20eb1fc36d472ba.jpg","room/v7.jpg":"/assets3/ca-ed6772e9ac01eb69.jpg","room/v8.jpg":"/assets3/ca-e805a0f176e33a90.jpg","room/v9.jpg":"/assets3/ca-cc3ee75c39a19ecd.jpg","room/poster.jpg":"/assets3/ca-e83d0f8997ef6440.jpg"};window.localAsset=n=>files[n]||n;await import("/assets3/ca-UE6ANRZ4.js");</script>
+</body><!--
+The MIT License
+
+Copyright © 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+—————————————————————————————-
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+—————————————————————————————-
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting — in part or in whole — any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+Copyright 2017 The Spectral Project Authors (https://github.com/productiontype/Spectral)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://openfontlicense.org
+
+
+—————————————————————————————-
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+—————————————————————————————-
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting — in part or in whole — any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+# Тихая ночь · Двор с топчаном
+
+Двор с топчаном. «После заката» — музыка из комнаты «Август на даче».
+
+В комплекте Three.js (MIT), Nunito и Spectral (OFL). Тексты лицензий приложены к исходникам и встроены в автономный файл. Звуки из проекта перечислены ниже.
+
+Записи скачаны владельцем сайта с Pixabay Sound Effects (лицензия Pixabay Content License: коммерческое использование без указания авторов).
+| Файл | Исходная запись |
+| —- | —- |
+| rain1.mp3 | liecio — «light rain» (109591) |
+| rain2.mp3 | boons_freak — «rain sound» (188158) |
+| rain3.mp3 | freesound_community — «under the metal roof while raining» (22324) |
+| night1.mp3 | freesound_community — «ambience night field cricket 01» (7015) |
+| purr.mp3 | freesound_community — «cat purring» (68797) |
+| frogs.mp3 | dragon-studio — «frogs croaking ambience» (329850) |
+
+
+
+
+
+-->
+<!--
+WeedsJS · https://github.com/maxliebscher/WeedsJS/tree/3435aa71645ededeefc1b3581653e5696e80c98f
+MIT License
+
+Copyright (c) 2026 maxliebscher
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+MIT License
+
+Copyright (c) 2024 Daniel Greenheck
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
+</html>
+
+
+

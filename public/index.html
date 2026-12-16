@@ -1282,7 +1282,7 @@ fsBtn.addEventListener('click',async()=>{track('act',{k:'fs'});
   setTimeout(arm,2500)}
 
 /* ---------- home page, rooms gallery, arrows, keys, swipe, #hash ---------- */
-const viewer3=$('#viewer3'),wait3=$('#wait3'),has3=k=>['room','jp','dacha'].includes(k);
+const viewer3=$('#viewer3'),wait3=$('#wait3'),has3=k=>['room','jp','dacha','ca'].includes(k);
 let key3=null,returnRoom=null;const pickerHome=$("#picker").parentNode;let frame3=null,since3,timeout3,paused3=[];
 function sync3(){
  const name={ru:'Оригинал',uk:'Оригінал',en:'Original',de:'Original',es:'Original',fr:'Original',pt:'Original',ja:'元の部屋',ko:'원본',zh:'原版'}[LANG]||'Original';
@@ -1320,7 +1320,7 @@ $('#open3').onclick=()=>{
 };
 function load3(k){clearTimeout(timeout3);frame3?.remove();key3=k;wait3.hidden=false;wait3.firstElementChild.textContent=ST(k).title+' · 3D';
  frame3=document.createElement('iframe');frame3.title=ST(k).title+' · 3D';frame3.allowFullscreen=true;
- frame3.src='./scene-'+k+'.html?original='+encodeURIComponent($('#cancel3').textContent)+'&rooms='+encodeURIComponent(t('ui.rooms'));
+ frame3.src='./scene-'+k+'.html?original='+encodeURIComponent($('#cancel3').textContent)+'&rooms='+encodeURIComponent(t('ui.rooms'))+'&lang='+encodeURIComponent(LANG);
  viewer3.prepend(frame3);
  timeout3=setTimeout(()=>{if(frame3){leave3();toast('3D · ⚠')}},60000)
 };
