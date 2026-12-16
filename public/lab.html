@@ -126,6 +126,7 @@ button,select{font-family:var(--body)}
 .langSel option{background:#1a1520;color:var(--ink)}
 .hero{position:relative;min-height:min(82vh,780px);display:grid;align-items:end;padding:0 20px 56px;overflow:hidden;margin-top:-66px;padding-top:110px}
 .slides{position:absolute;inset:0;z-index:-1}
+.slides iframe{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;border:0;opacity:0;transition:opacity 1s ease}.slides iframe.on{opacity:1}
 .slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 2.4s ease;transform:scale(1.06);filter:saturate(.9) brightness(.8)}
 .slides img.on{opacity:1;animation:drift 16s linear forwards}
 @keyframes drift{from{transform:scale(1.06) translateX(0)}to{transform:scale(1.12) translateX(-1.5%)}}
@@ -1295,11 +1296,25 @@ function applyI18n(){
 }
 function setLang(l,manual){if(!LANGS.includes(l))return;LANG=l;if(manual){langManual=true;store.set('tn_lang',l)}applyI18n();track('lang',{lang:l,manual:!!manual})}
 $('#langSel').addEventListener('change',e=>setLang(e.target.value,true));
-// hero slideshow: one room plate at a time, loaded lazily
-const slides=(()=>{const box=$('#slides');let i=Math.max(0,lastIdx()),cur_=null,iv=0;
-  function show(k){const img=new Image();img.alt='';img.onload=()=>{box.appendChild(img);requestAnimationFrame(()=>requestAnimationFrame(()=>img.classList.add('on')));
-      if(cur_){const old=cur_;old.classList.remove('on');setTimeout(()=>old.remove(),2600)}cur_=img};img.src=SC[k].key==='jp'?'assets3/jp-73aaf6cee0e2.webp':SC[k].key+'/plate_on.jpg'}
-  return {start(){if(iv||reduce&&cur_)return;show(i);if(!reduce)iv=setInterval(()=>{if(home.hidden||started)return;i=(i+1)%SC.length;show(i)},9000)},stop(){clearInterval(iv);iv=0}}})();
+// Silent Japanese garden. Keep the still as a loading and low-data fallback.
+const slides=(()=>{
+ const box=$('#slides');let frame,observer,timer;
+ function stop(){clearTimeout(timer);observer?.disconnect();frame?.remove();frame=null}
+ function start(){
+  if(frame||started)return;
+  if(!box.querySelector('img')){const img=new Image();img.alt='';img.src='assets3/jp-73aaf6cee0e2.webp';img.style.animation='none';img.className='on';box.append(img)}
+  if(reduce||navigator.connection?.saveData)return;
+  frame=document.createElement('iframe');frame.tabIndex=-1;frame.inert=true;frame.src='./scene-jp.html?preview=1';box.append(frame);
+  timer=setTimeout(stop,45000)
+ }
+ addEventListener('message',ev=>{
+  if(!frame||ev.source!==frame.contentWindow||ev.origin!==location.origin||ev.data!=='tn:ready')return;
+  clearTimeout(timer);frame.classList.add('on');
+  observer=new IntersectionObserver(([entry])=>frame?.contentWindow?.postMessage(entry.isIntersecting?'tn:resume':'tn:pause',location.origin));
+  observer.observe(box)
+ });
+ return {start,stop}
+})();
 function showHome(){home.hidden=false;home.classList.toggle('live',started);closePicker();openMenu(false);updCta();markCur($('#introGrid'),started?cur:lastIdx());home.focus({preventScroll:true});track('home');if(!started)slides.start()}
 function hideHome(){home.hidden=true;canvas.focus({preventScroll:true})}
 home.tabIndex=-1;
@@ -1392,7 +1407,7 @@ addEventListener('resize',resize);resize();
   const slept=JSON.parse(store.get('tn_slept')||'null');
   if(slept&&slept.key in IDX)$('#morningIntro').hidden=false;
   applyI18n();slides.start();
-  const li=lastIdx();texFor(SC[li>=0?li:0].key);
+  // Load original room textures on entry to avoid competing with the live preview.
   track('session');track('home');
   geoLookup().then(cc=>{track('cc',{cc,src:GEO.src});if(!langManual){const l=pickLang(cc);if(l!==LANG){LANG=l;applyI18n()}}track('lang',{lang:LANG,manual:langManual})});
   TRK.init();if(location.hash==='#admin')adminLogin();
