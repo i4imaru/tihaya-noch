@@ -251,13 +251,13 @@ button,select{font-family:var(--body)}
 #letter #prepareLetter{width:100%;background:#ffcf94;border-radius:23px;color:#271a18;font-weight:700}
 #letter .address{margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:0 12px;flex-wrap:wrap;font-size:14px;user-select:text}
 #letter #copyLetter{color:#ffcf94;font-size:14px;text-decoration:underline;text-underline-offset:4px}
-</style></head>
+</style><style>#progress3{width:min(224px,61vw);height:4px;border-radius:4px;background:#a7bce42b;box-shadow:0 0 0 1px #e6ecff09}#progress3 i{display:block;width:4%;height:100%;border-radius:4px;background:linear-gradient(90deg,#afa6ac,#f9d8a1 82%,#fff0d6);box-shadow:0 0 11px #ffd19666;transition:width .23s ease-out}#load #progress3{margin-top:17px}#load small{max-width:85vw;text-align:center}@media(prefers-reduced-motion:reduce){#progress3 i{transition:none}}</style></head>
 <body>
 
 
 <canvas id="scene" tabindex="0" data-ia="ui.sceneLabel"></canvas>
 <div class="tag chrome" id="tag"><b id="tTitle"></b><span id="tTag"></span></div>
-<div class="mode3 chrome" id="version3" hidden><span>Оригинал</span><button id="open3"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 1 18 5.5V14.5L10 19 2 14.5V5.5Z M2 5.5 10 10 18 5.5 M10 10V19"/></svg>3D</button></div><dialog id="viewer3"><div id="wait3"><span>3D</span><button class="pill" id="cancel3">Оригинал</button></div></dialog><div id="rooms" class="chrome">
+<div class="mode3 chrome" id="version3" hidden><span>Оригинал</span><button id="open3"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 1 18 5.5V14.5L10 19 2 14.5V5.5Z M2 5.5 10 10 18 5.5 M10 10V19"/></svg>3D</button></div><dialog id="viewer3"><div id="wait3"><span id="waitTitle3">3D</span><div id="progress3" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="4" aria-labelledby="waitTitle3"><i></i></div><button class="pill" id="cancel3">Оригинал</button></div></dialog><div id="rooms" class="chrome">
   <button class="pill" id="homeBtn" data-ia="ui.home"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.2A6 6 0 1 0 13.8 10 4.8 4.8 0 0 1 10.5 2.2z"/></svg></button>
   <button class="pill" id="roomsBtn" aria-haspopup="dialog"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="5" height="5" rx="1.2"/><rect x="9.5" y="1.5" width="5" height="5" rx="1.2"/><rect x="1.5" y="9.5" width="5" height="5" rx="1.2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.2"/></svg><span class="lbl" data-i="ui.rooms">Комнаты</span></button>
 </div>
@@ -1308,7 +1308,8 @@ $('#cancel3').onclick=leave3;
 addEventListener('message',e=>{
  if(!frame3||(location.protocol!=="file:"&&e.origin!==location.origin)||e.source!==frame3.contentWindow)return;
  if(e.data==='tn:rooms'){viewer3.append($('#picker'));openPicker();return}if(e.data==='tn:exit')leave3();
- if(e.data==='tn:ready'){clearTimeout(timeout3);wait3.hidden=true;frame3.contentWindow.focus()}
+ if(e.data?.type==='tn:progress'&&Number.isFinite(e.data.value)){update3(Math.min(100,Math.max(4,e.data.value)));return}
+ if(e.data==='tn:ready'){clearTimeout(timeout3);update3(100);const done=frame3;setTimeout(()=>{if(done===frame3){wait3.hidden=true;frame3.contentWindow.focus()}},245)}
 });
 $('#open3').onclick=()=>{
  if(!C||!has3(C.key)||switching||frame3)return;
@@ -1318,7 +1319,8 @@ $('#open3').onclick=()=>{
  paused3=[vidEl,cvEl,tvvEl].filter(v=>v&&!v.paused);paused3.forEach(v=>v.pause());
  load3(C.key)
 };
-function load3(k){clearTimeout(timeout3);frame3?.remove();key3=k;wait3.hidden=false;wait3.firstElementChild.textContent=ST(k).title+' · 3D';
+function update3(p){const el=document.getElementById('progress3');el.setAttribute('aria-valuenow',p);el.firstElementChild.style.width=p+'%'}
+function load3(k){update3(4);clearTimeout(timeout3);frame3?.remove();key3=k;wait3.hidden=false;wait3.firstElementChild.textContent=ST(k).title+' · 3D';
  frame3=document.createElement('iframe');frame3.title=ST(k).title+' · 3D';frame3.allowFullscreen=true;
  frame3.src='./scene-'+k+'.html?original='+encodeURIComponent($('#cancel3').textContent)+'&rooms='+encodeURIComponent(t('ui.rooms'))+'&lang='+encodeURIComponent(LANG);
  viewer3.prepend(frame3);
