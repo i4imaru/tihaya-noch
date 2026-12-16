@@ -1283,7 +1283,7 @@ fsBtn.addEventListener('click',async()=>{track('act',{k:'fs'});
 
 /* ---------- home page, rooms gallery, arrows, keys, swipe, #hash ---------- */
 const viewer3=$('#viewer3'),wait3=$('#wait3'),has3=k=>['room','jp','dacha'].includes(k);
-let frame3=null,since3,timeout3,paused3=[];
+let key3=null,returnRoom=null;const pickerHome=$("#picker").parentNode;let frame3=null,since3,timeout3,paused3=[];
 function sync3(){
  const name={ru:'Оригинал',uk:'Оригінал',en:'Original',de:'Original',es:'Original',fr:'Original',pt:'Original',ja:'元の部屋',ko:'원본',zh:'原版'}[LANG]||'Original';
  $('#version3').hidden=!C||!has3(C.key);
@@ -1292,10 +1292,10 @@ function sync3(){
 }
 function finish3(){
  if(!frame3)return;
- clearTimeout(timeout3);frame3.remove();frame3=null;viewer3.close();
+ closePicker();pickerHome.append($("#picker"));clearTimeout(timeout3);frame3.remove();frame3=null;viewer3.close();
  if(TM.on)TM.t0+=performance.now()-since3;
  paused3.forEach(v=>v.play().catch(()=>{}));paused3=[];
- unlockAudio();wakeChrome();$('#open3').focus({preventScroll:true})
+ unlockAudio();wakeChrome();$('#open3').focus({preventScroll:true});const target=returnRoom??key3;key3=returnRoom=null;if(target&&target!==C.key)go(IDX[target],false,'picker')
 }
 function leave3(){
  if(!frame3)return;
@@ -1303,11 +1303,11 @@ function leave3(){
  finish3()
 }
 addEventListener('popstate',()=>{if(frame3)finish3();else if(history.state?.viewer3)history.replaceState(null,'',location.href)});
-viewer3.oncancel=e=>{e.preventDefault();leave3()};
+viewer3.oncancel=e=>{e.preventDefault();if(!$('#picker').hidden)closePicker();else leave3()};
 $('#cancel3').onclick=leave3;
 addEventListener('message',e=>{
  if(!frame3||(location.protocol!=="file:"&&e.origin!==location.origin)||e.source!==frame3.contentWindow)return;
- if(e.data==='tn:exit')leave3();
+ if(e.data==='tn:rooms'){viewer3.append($('#picker'));openPicker();return}if(e.data==='tn:exit')leave3();
  if(e.data==='tn:ready'){clearTimeout(timeout3);wait3.hidden=true;frame3.contentWindow.focus()}
 });
 $('#open3').onclick=()=>{
@@ -1316,8 +1316,11 @@ $('#open3').onclick=()=>{
  viewer3.showModal();history.pushState({viewer3:true},'',location.href);
  AC?.suspend().catch(()=>{});unlockAudio.el?.pause();
  paused3=[vidEl,cvEl,tvvEl].filter(v=>v&&!v.paused);paused3.forEach(v=>v.pause());
- frame3=document.createElement('iframe');frame3.title=ST(C.key).title+' · 3D';frame3.allowFullscreen=true;
- frame3.src='./scene-'+C.key+'.html?original='+encodeURIComponent($('#cancel3').textContent);
+ load3(C.key)
+};
+function load3(k){clearTimeout(timeout3);frame3?.remove();key3=k;wait3.hidden=false;wait3.firstElementChild.textContent=ST(k).title+' · 3D';
+ frame3=document.createElement('iframe');frame3.title=ST(k).title+' · 3D';frame3.allowFullscreen=true;
+ frame3.src='./scene-'+k+'.html?original='+encodeURIComponent($('#cancel3').textContent)+'&rooms='+encodeURIComponent(t('ui.rooms'));
  viewer3.prepend(frame3);
  timeout3=setTimeout(()=>{if(frame3){leave3();toast('3D · ⚠')}},60000)
 };
@@ -1331,7 +1334,7 @@ function markCur(el,i){el.querySelectorAll('.card').forEach(c=>c.classList.toggl
 function lastIdx(){const h=location.hash.slice(1),k=h in IDX?h:store.get('tn_room');return k in IDX?IDX[k]:-1}
 function pickFromHome(i){if(started){hideHome();go(i,false,'home')}else enter(i,'home')}
 function renderLists(){
-  cards($('#introGrid'),pickFromHome);cards($('#pickerGrid'),i=>{closePicker();go(i,false,'picker')});
+  cards($('#introGrid'),pickFromHome);cards($('#pickerGrid'),i=>{closePicker();if(!frame3)go(i,false,'picker');else if(has3(SC[i].key)){if(key3!==SC[i].key)load3(SC[i].key)}else{returnRoom=SC[i].key;leave3()}});
   markCur($('#introGrid'),started?cur:lastIdx());
   $('#tipsList').innerHTML='';(t('home.tips')||[]).forEach((x,i)=>{const d=document.createElement('article');d.className='tipc';d.innerHTML='<span></span><b></b><p></p>';
     d.querySelector('span').textContent=x.k||'';d.querySelector('b').textContent=x.t;d.querySelector('p').textContent=x.b;$('#tipsList').appendChild(d)});
@@ -1384,8 +1387,8 @@ $('#ctaBreathe').addEventListener('click',()=>{const s=$('#s-breathe');home.scro
 home.querySelectorAll('.nav a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();const s=$(a.getAttribute('href'));home.scrollTo({top:s.offsetTop-60,behavior:reduce?'auto':'smooth'})}));
 if('IntersectionObserver' in window){const seen=new Set();const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&!home.hidden){const id=e.target.id.replace('s-','');if(!seen.has(id)){seen.add(id);track('seen',{id})}}}),{root:home,threshold:.35});
   ['#s-rooms','#s-how','#s-tips','#s-notes','#s-breathe','#s-pay'].forEach(s=>io.observe($(s)))}
-function openPicker(){markCur($('#pickerGrid'),cur);$('#picker').hidden=false;$('#pickerClose').focus()}
-function closePicker(){$('#picker').hidden=true}
+function openPicker(){markCur($('#pickerGrid'),frame3?IDX[key3]:cur);$('#picker').hidden=false;$('#pickerClose').focus()}
+function closePicker(){$('#picker').hidden=true;frame3?.contentWindow.focus()}
 $('#roomsBtn').addEventListener('click',openPicker);$('#pickerClose').addEventListener('click',closePicker);
 $('#prev').addEventListener('click',()=>go(cur-1,false,'arrow'));$('#next').addEventListener('click',()=>go(cur+1,false,'arrow'));
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#stats').hidden){$('#stats').hidden=true;return}if(!$('#breatheOv').hidden){closeBreathe();return}

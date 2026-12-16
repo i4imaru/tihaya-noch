@@ -1272,7 +1272,7 @@ function markCur(el,i){el.querySelectorAll('.card').forEach(c=>c.classList.toggl
 function lastIdx(){const h=location.hash.slice(1),k=h in IDX?h:store.get('tn_room');return k in IDX?IDX[k]:-1}
 function pickFromHome(i){if(started){hideHome();go(i,false,'home')}else enter(i,'home')}
 function renderLists(){
-  cards($('#introGrid'),pickFromHome);cards($('#pickerGrid'),i=>{closePicker();go(i,false,'picker')});
+  cards($('#introGrid'),pickFromHome);cards($('#pickerGrid'),i=>{closePicker();if(!frame3)go(i,false,'picker');else if(has3(SC[i].key)){if(key3!==SC[i].key)load3(SC[i].key)}else{returnRoom=SC[i].key;leave3()}});
   markCur($('#introGrid'),started?cur:lastIdx());
   $('#tipsList').innerHTML='';(t('home.tips')||[]).forEach((x,i)=>{const d=document.createElement('article');d.className='tipc';d.innerHTML='<span></span><b></b><p></p>';
     d.querySelector('span').textContent=x.k||'';d.querySelector('b').textContent=x.t;d.querySelector('p').textContent=x.b;$('#tipsList').appendChild(d)});
@@ -1325,8 +1325,8 @@ $('#ctaBreathe').addEventListener('click',()=>{const s=$('#s-breathe');home.scro
 home.querySelectorAll('.nav a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();const s=$(a.getAttribute('href'));home.scrollTo({top:s.offsetTop-60,behavior:reduce?'auto':'smooth'})}));
 if('IntersectionObserver' in window){const seen=new Set();const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&!home.hidden){const id=e.target.id.replace('s-','');if(!seen.has(id)){seen.add(id);track('seen',{id})}}}),{root:home,threshold:.35});
   ['#s-rooms','#s-how','#s-tips','#s-notes','#s-breathe','#s-pay'].forEach(s=>io.observe($(s)))}
-function openPicker(){markCur($('#pickerGrid'),cur);$('#picker').hidden=false;$('#pickerClose').focus()}
-function closePicker(){$('#picker').hidden=true}
+function openPicker(){markCur($('#pickerGrid'),frame3?IDX[key3]:cur);$('#picker').hidden=false;$('#pickerClose').focus()}
+function closePicker(){$('#picker').hidden=true;frame3?.contentWindow.focus()}
 $('#roomsBtn').addEventListener('click',openPicker);$('#pickerClose').addEventListener('click',closePicker);
 $('#prev').addEventListener('click',()=>go(cur-1,false,'arrow'));$('#next').addEventListener('click',()=>go(cur+1,false,'arrow'));
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#stats').hidden){$('#stats').hidden=true;return}if(!$('#breatheOv').hidden){closeBreathe();return}
