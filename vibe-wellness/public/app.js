@@ -87,7 +87,7 @@ function showBooking(b, focus) {
     pay.replaceChildren(
       el('h3', { textContent: `One step left: pay ${euro(b.amount)}` }),
       el('p', { textContent: `${b.name}, this is your booking code for ${places}. It tells us the payment is yours.` }), ticket,
-      el('ol', {}, step('Copy the code.'), step(`Open Revolut and pay ${euro(b.amount)}.`), step('Paste the code into the payment note. If there’s no note field, just pay: we’ll match the payer’s name.'), step('Come back here and press “I’ve paid”.')),
+      el('ol', {}, step('Copy the code.'), step(`Open Revolut and pay ${euro(b.amount)}.`), step('Paste the code into the payment note. If there’s no note field, just pay: we’ll find your payment by name.'), step('Come back here and press “I’ve paid”.')),
       el('a', { className: 'btn', href: b.link, target: '_blank', rel: 'noopener', textContent: `Pay ${euro(b.amount)} with Revolut` }), done, problem,
       el('p', { className: 'fine', textContent: 'Your place is confirmed once we see your payment.' }), again);
   }

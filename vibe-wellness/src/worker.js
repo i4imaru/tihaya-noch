@@ -37,7 +37,8 @@ async function database(env) {
     await env.DB.batch([
       env.DB.prepare(`CREATE TABLE IF NOT EXISTS bookings (
         key TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE, name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL,
-        payer TEXT NOT NULL, seats INTEGER NOT NULL, amount INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
+        payer TEXT NOT NULL, -- same as name; older bookings may hold another payer
+        seats INTEGER NOT NULL, amount INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
         created INTEGER NOT NULL, claimed INTEGER, paid INTEGER)`),
       env.DB.prepare('CREATE INDEX IF NOT EXISTS bookings_created ON bookings (created)'),
     ]);
@@ -87,7 +88,7 @@ async function book(request, env, body) {
     if (!success) return json({ error: 'slow_down' }, 429);
   }
   const name = text(body.name, 80), email = text(body.email, 120).toLowerCase(), phone = text(body.phone, 30);
-  const payer = text(body.payer, 80) || name, seats = Number(body.seats);
+  const seats = Number(body.seats);
   if (name.length < 2) return json({ error: 'invalid', field: 'name' }, 400);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ error: 'invalid', field: 'email' }, 400);
   if (phone.replace(/\D/g, '').length < 7) return json({ error: 'invalid', field: 'phone' }, 400);
@@ -104,7 +105,7 @@ async function book(request, env, body) {
       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
       WHERE NOT EXISTS (SELECT 1 FROM bookings WHERE code = ?2)
         AND (?10 = 0 OR (SELECT COALESCE(SUM(seats), 0) FROM bookings WHERE status != 'cancelled') + ?7 <= ?10)`)
-      .bind(key, code, name, email, phone, payer, seats, amount, Date.now(), s.capacity).run();
+      .bind(key, code, name, email, phone, name, seats, amount, Date.now(), s.capacity).run();
     if (r.meta.changes) return json(forGuest({ key, code, name, email, seats, amount, status: 'pending' }, env), 201);
     const { left } = await availability(env);
     if (left !== null && left < seats) return json({ error: left ? 'few_left' : 'full', left }, 409);
