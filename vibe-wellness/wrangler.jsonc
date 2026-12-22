@@ -11,7 +11,7 @@
   "observability": { "enabled": true },
   "vars": {
     // Ссылка на оплату: https://revolut.me/... или https://checkout.revolut.com/...
-    "REVOLUT_LINK": "",
+    "REVOLUT_LINK": "https://revolut.me/anastauvr9",
     // Цена за одного человека в евро, например "65". Пока цена или ссылка пустые, запись на странице закрыта.
     "PRICE_EUR": "",
     // Сколько всего мест. Пусто = без ограничения.
