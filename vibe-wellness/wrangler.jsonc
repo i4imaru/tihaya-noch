@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vibe-wellness",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-06-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/", "/api/*"]
+  },
+  "observability": { "enabled": true },
+  "vars": {
+    // Ссылка на оплату: https://revolut.me/... или https://checkout.revolut.com/...
+    "REVOLUT_LINK": "",
+    // Цена за одного человека в евро, например "65". Пока цена или ссылка пустые, запись на странице закрыта.
+    "PRICE_EUR": "",
+    // Сколько всего мест. Пусто = без ограничения.
+    "CAPACITY": "",
+    // Сколько мест можно взять одной бронью. Если в ссылке Revolut зашита сумма за одного, поставьте "1".
+    "MAX_SEATS": "4"
+  },
+  // База создаётся сама при первом деплое.
+  "d1_databases": [{ "binding": "DB", "database_name": "vibe-wellness" }],
+  // Не больше 6 броней в минуту с одного адреса.
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "2701", "simple": { "limit": 6, "period": 60 } }]
+  // Секрет ADMIN_TOKEN (от 12 символов) задаётся в панели Cloudflare: Settings → Variables and Secrets.
+}

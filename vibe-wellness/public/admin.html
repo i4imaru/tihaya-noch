@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Брони и оплаты</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light;--ink:#0b3a45;--deep:#15767d;--line:#cfe0e0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#eef6f5;color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{width:min(1100px,100% - 32px);margin:28px auto 60px}
+h1{font-size:28px;margin:0 0 18px}
+button,input,select,.a{font:inherit;min-height:44px;border-radius:10px;border:1.5px solid #9dbdc0;background:#fff;color:var(--ink);padding:8px 14px}
+button{cursor:pointer;font-weight:600}.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.a{display:inline-flex;align-items:center;text-decoration:none;font-weight:600}
+:focus-visible{outline:3px solid #f0583c;outline-offset:2px}
+#login{max-width:420px;display:grid;gap:12px}
+.err{color:#a82a12;font-weight:600}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.sum div{background:#fff;border-radius:14px;padding:14px 16px}.sum b{display:block;font-size:28px;line-height:1.15}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}.bar input{flex:1 1 220px}
+.b{background:#fff;border-radius:14px;padding:16px;margin-bottom:10px;display:grid;grid-template-columns:150px minmax(0,1fr) 110px 250px;gap:8px 18px;align-items:center;overflow-wrap:anywhere}
+.b.claimed{box-shadow:inset 0 0 0 2.5px #ffb22c}.b.cancelled{opacity:.6}
+.b strong{font-size:18px}.b small{display:block;color:#446a72;font-size:14px}
+.s{display:inline-block;border-radius:8px;padding:3px 9px;font-weight:700;font-size:14px;margin-top:4px;background:#e3eaea}
+.claimed .s{background:#ffe0a3}.paid .s{background:#bfe8cf}
+.act{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.sumrow{font-size:20px;font-weight:700}
+[hidden]{display:none!important}
+@media(max-width:820px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}.b{grid-template-columns:minmax(0,1fr) auto}.b .who,.b .act{grid-column:1/-1}.act{justify-content:flex-start}}
+</style>
+</head>
+<body>
+<main>
+<h1>Брони и оплаты</h1>
+<form id="login" hidden>
+<label for="token">Ключ владельца (ADMIN_TOKEN)</label>
+<input id="token" type="password" autocomplete="current-password">
+<button class="go">Войти</button>
+<p class="err" id="lerr" role="alert"></p>
+</form>
+<div id="app" hidden>
+<p class="err" id="warn" role="alert" hidden></p>
+<div class="sum" id="sum"></div>
+<div class="bar">
+<input id="q" type="search" placeholder="Код, имя, почта, телефон" aria-label="Поиск">
+<select id="show" aria-label="Статус"><option value="">Все</option><option value="claimed">Нажали «оплатил»</option><option value="pending">Ждём оплату</option><option value="paid">Оплачено</option><option value="cancelled">Отменено</option></select>
+<button id="reload">Обновить</button><button id="csv">Скачать CSV</button><button id="out">Выйти</button>
+</div>
+<div id="list"></div>
+</div>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id), KEY = 'vibe-admin';
+let token = '', data = { bookings: [], capacity: 0 };
+try { token = localStorage.getItem(KEY) || ''; } catch {}
+const STATUS = { pending: 'Ждём оплату', claimed: 'Проверьте оплату', paid: 'Оплачено', cancelled: 'Отменено' };
+const euro = c => (c / 100).toLocaleString('ru', { minimumFractionDigits: c % 100 ? 2 : 0 }) + ' €';
+const when = t => t ? new Date(t).toLocaleString('ru', { timeZone: 'Asia/Nicosia', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const call = (path, body) => fetch('/api/admin/' + path, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+
+async function load() {
+  let r, d;
+  try { r = await call('bookings'); d = await r.json(); } catch { return warn('Нет связи с сервером. Нажмите «Обновить».'); }
+  if (r.status === 403) {
+    $('app').hidden = true; $('login').hidden = false;
+    $('lerr').textContent = d.error === 'not_set' ? 'На сервере не задан ADMIN_TOKEN (нужно не меньше 12 символов).' : token ? 'Ключ не подошёл.' : '';
+    return;
+  }
+  if (!r.ok) return warn('Сервер ответил ошибкой. Нажмите «Обновить».');
+  try { localStorage.setItem(KEY, token); } catch {}
+  data = d; $('login').hidden = true;
+  warn(d.ready ? '' : 'Запись на странице закрыта: в настройках не указана цена или ссылка Revolut.');
+  draw();
+}
+function warn(t) { $('app').hidden = false; $('warn').textContent = t; $('warn').hidden = !t; }
+async function set(b, status) {
+  try { const r = await call('status', { key: b.key, status }); if (!r.ok) throw 0; } catch { return warn('Статус не сохранился. Попробуйте ещё раз.'); }
+  load();
+}
+function draw() {
+  const all = data.bookings, of = (...s) => all.filter(b => s.includes(b.status)), seats = l => l.reduce((n, b) => n + b.seats, 0), sum = l => l.reduce((n, b) => n + b.amount, 0);
+  const held = seats(of('pending', 'claimed', 'paid'));
+  $('sum').replaceChildren(...[[euro(sum(of('paid'))), 'получено'], [seats(of('paid')), 'мест оплачено'], [of('claimed').length, 'броней проверить'], [data.capacity ? `${held} из ${data.capacity}` : held, 'мест занято']].map(([n, t]) => el('div', {}, el('b', { textContent: n }), t)));
+  const q = $('q').value.trim().toLowerCase(), show = $('show').value;
+  const order = { claimed: 0, pending: 1, paid: 2, cancelled: 3 };
+  const rows = all.filter(b => (!show || b.status === show) && (!q || [b.code, b.name, b.email, b.phone, b.payer].join(' ').toLowerCase().includes(q))).sort((a, b) => order[a.status] - order[b.status] || b.created - a.created);
+  $('list').replaceChildren(...(rows.length ? rows.map(row) : [el('p', { textContent: all.length ? 'Ничего не найдено.' : 'Броней пока нет.' })]));
+}
+function row(b) {
+  const act = el('div', { className: 'act' }), btn = (t, s, c = '') => act.append(el('button', { textContent: t, className: c, onclick: () => set(b, s) }));
+  if (b.status === 'paid') {
+    act.append(el('a', { className: 'a', textContent: 'Письмо', href: `mailto:${encodeURIComponent(b.email)}?subject=${encodeURIComponent('Your booking ' + b.code + ' is confirmed')}&body=${encodeURIComponent(`Hello ${b.name},\n\nThank you, we have received your payment of €${b.amount / 100}. Your booking ${b.code} is confirmed (places: ${b.seats}).\n\nYoga & Art Therapy Workshop\nSaturday, 9th January 2027, 11:00 AM – 4:00 PM\nFresha Healthy Cuisine, The Old Port, Limassol\n\nVibe Wellness Events`)}` }));
+    btn('Снять отметку', 'pending');
+  } else if (b.status === 'cancelled') btn('Вернуть', 'pending');
+  else { btn('Оплачено', 'paid', 'go'); btn('Отменить', 'cancelled'); }
+  return el('article', { className: 'b ' + b.status },
+    el('div', {}, el('strong', { textContent: b.code }), el('br'), el('span', { className: 's', textContent: STATUS[b.status] })),
+    el('div', { className: 'who' }, el('strong', { textContent: b.name }), el('small', { textContent: `${b.email}, ${b.phone}` }), ...(b.payer !== b.name ? [el('small', { textContent: 'Платит: ' + b.payer })] : []),
+      el('small', { textContent: `Бронь ${when(b.created)}` + (b.claimed ? `, нажал(а) «оплатил» ${when(b.claimed)}` : '') + (b.paid ? `, отмечено ${when(b.paid)}` : '') })),
+    el('div', {}, el('span', { className: 'sumrow', textContent: euro(b.amount) }), el('small', { textContent: 'мест: ' + b.seats })), act);
+}
+$('csv').onclick = () => {
+  // a leading ' keeps spreadsheets from running a guest's text as a formula
+  const cell = v => '"' + String(v ?? '').replace(/^[=+\-@\t]/, "'$&").replaceAll('"', '""') + '"';
+  const lines = [['Код', 'Статус', 'Имя', 'Почта', 'Телефон', 'Плательщик', 'Мест', 'Сумма EUR', 'Бронь', 'Нажал «оплатил»', 'Отмечено'], ...data.bookings.map(b => [b.code, STATUS[b.status], b.name, b.email, b.phone, b.payer, b.seats, b.amount / 100, when(b.created), when(b.claimed), when(b.paid)])];
+  const url = URL.createObjectURL(new Blob(['\ufeff' + lines.map(l => l.map(cell).join(';')).join('\r\n')], { type: 'text/csv' }));
+  el('a', { href: url, download: 'vibe-bookings.csv' }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+$('login').onsubmit = e => { e.preventDefault(); token = $('token').value.trim(); load(); };
+$('out').onclick = () => { try { localStorage.removeItem(KEY); } catch {} token = ''; $('token').value = ''; load(); };
+$('reload').onclick = load; $('q').oninput = draw; $('show').onchange = draw;
+load();
+}
+</script>
+</body>
+</html>
