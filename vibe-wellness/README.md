@@ -29,6 +29,12 @@ wrangler.jsonc                         ссылка Revolut, цена, числ�
 
 Пока цена или ссылка пустые, страница показывает «Booking opens soon».
 
+## Флаеры
+
+`flyers/print/vibe-flyer-a5-print.pdf`: А5, две стороны, вылеты 3 мм. `flyers/social/`: посты и сторис для Instagram. На сайт они не выкладываются.
+
+Рисунки берутся со страницы, тексты и цена вписаны в `flyers/build.js`. Пересобрать после правок: `SITE=https://ваш-адрес node build.js` в папке `flyers` (нужны `playwright`, `qrcode`, `pdf-lib`). `SITE` попадает в QR-код.
+
 ## Выкладка на Cloudflare
 
 1. Workers & Pages → Create → Import a repository, этот репозиторий. Имя проекта `vibe-wellness`, Root directory `vibe-wellness`, Deploy command `npx wrangler deploy`. База создаётся сама при первом деплое.
