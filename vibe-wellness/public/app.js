@@ -93,6 +93,7 @@ function showBooking(b, focus) {
     const problem = el('p', { className: 'err', role: 'alert', hidden: true, textContent: 'We couldn’t save that. Check your connection and press “I’ve paid” again.' });
     pay.replaceChildren(
       el('h3', { textContent: `One step left: pay ${euro(b.amount)}` }),
+      ...(b.amount < ev.full * b.seats ? [el('p', { className: 'saving', textContent: `Early bird price, instead of ${euro(ev.full * b.seats)}` })] : []),
       el('p', { textContent: `${b.name}, this is your booking code for ${places}. It tells us the payment is yours.` }), ticket,
       el('ol', {}, step('Copy the code.'), step(`Open Revolut and pay ${euro(b.amount)}.`), step('Paste the code into the payment note. If there’s no note field, just pay: we’ll find your payment by name.'), step('Come back here and press “I’ve paid”.')),
       el('a', { className: 'btn', href: b.link, target: '_blank', rel: 'noopener', textContent: `Pay ${euro(b.amount)} with Revolut` }), done, problem,

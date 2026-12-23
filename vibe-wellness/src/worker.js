@@ -146,6 +146,10 @@ async function api(request, env, url) {
     const db = await database(env), key = text(body.key ?? url.searchParams.get('key'), 40);
     if (route === 'POST claim') {
       await db.prepare("UPDATE bookings SET status = 'claimed', claimed = ? WHERE key = ? AND status = 'pending'").bind(Date.now(), key).run();
+    } else {
+      // An unpaid booking made at the full price gets the early bird price too. The amount never goes up.
+      const { price } = settings(env);
+      if (price) await db.prepare("UPDATE bookings SET amount = ?1 * seats WHERE key = ?2 AND status = 'pending' AND amount > ?1 * seats").bind(price, key).run();
     }
     const b = await db.prepare('SELECT * FROM bookings WHERE key = ?').bind(key).first();
     return b ? json(forGuest(b, env)) : json({ error: 'not_found' }, 404);
