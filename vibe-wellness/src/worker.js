@@ -22,10 +22,16 @@ function settings(env) {
     const u = new URL(String(env.REVOLUT_LINK || '').trim());
     if (u.protocol === 'https:' && /(^|\.)revolut\.(me|com)$/.test(u.hostname)) link = u.href;
   } catch { /* not set yet */ }
-  const price = Math.round(Number(String(env.PRICE_EUR || '').replace(',', '.')) * 100) || 0; // cents
+  const cents = v => Math.max(0, Math.round(Number(String(v || '').replace(',', '.')) * 100) || 0);
+  const full = cents(env.PRICE_EUR), earlyPrice = cents(env.EARLY_PRICE_EUR);
+  // The early bird ticket is sold through the end of EARLY_UNTIL, Cyprus winter time.
+  const until = Date.parse(`${String(env.EARLY_UNTIL || '').trim()}T23:59:59.999+02:00`);
+  const early = earlyPrice > 0 && earlyPrice < full && Date.now() <= until;
   return {
     link,
-    price: Math.max(0, price),
+    price: early ? earlyPrice : full,
+    full,
+    earlyUntil: early ? new Date(until).toLocaleDateString('en-GB', { timeZone: 'Asia/Nicosia', day: 'numeric', month: 'long' }) : null,
     capacity: Math.max(0, parseInt(env.CAPACITY, 10) || 0),
     maxSeats: Math.min(20, Math.max(1, parseInt(env.MAX_SEATS, 10) || 1)),
   };
@@ -56,7 +62,7 @@ async function availability(env) {
     left = Math.max(0, s.capacity - r.n);
   }
   const state = Date.now() > STARTS ? 'over' : !s.link || !s.price ? 'soon' : left === 0 ? 'full' : 'open';
-  return { state, price: s.price, left, maxSeats: left === null ? s.maxSeats : Math.min(s.maxSeats, left) };
+  return { state, price: s.price, full: s.full, earlyUntil: s.earlyUntil, left, maxSeats: left === null ? s.maxSeats : Math.min(s.maxSeats, left) };
 }
 
 async function page(request, env, url) {
@@ -95,6 +101,8 @@ async function book(request, env, body) {
 
   const s = settings(env), now = await availability(env);
   if (now.state !== 'open') return json({ error: now.state }, 409);
+  // The page was opened before the early bird ended: never charge more than the guest saw.
+  if (body.price !== undefined && body.price !== s.price) return json({ error: 'price_changed' }, 409);
   if (!Number.isInteger(seats) || seats < 1 || seats > s.maxSeats) return json({ error: 'invalid', field: 'seats' }, 400);
 
   const db = await database(env), key = crypto.randomUUID(), amount = s.price * seats;

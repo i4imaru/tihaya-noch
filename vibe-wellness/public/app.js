@@ -33,8 +33,15 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
 }
 
 /* Price and availability */
-if (ev.price) {
-  $('price').append(euro(ev.price), el('small', { textContent: 'per person' + (ev.left !== null && ev.left > 0 && ev.left <= 5 ? `, ${ev.left} ${ev.left === 1 ? 'place' : 'places'} left` : '') }));
+const few = ev.left !== null && ev.left > 0 && ev.left <= 5 ? `, ${ev.left} ${ev.left === 1 ? 'place' : 'places'} left` : '';
+if (ev.earlyUntil && ev.state === 'open') {
+  $('early-price').textContent = euro(ev.price);
+  $('early-full').textContent = euro(ev.full);
+  $('early-note').textContent = `per person, until ${ev.earlyUntil}${few}`;
+  $('tag').textContent = `Early bird ${euro(ev.price)} until ${ev.earlyUntil}, then ${euro(ev.full)}`;
+  $('early').hidden = $('tag').hidden = false;
+} else if (ev.price) {
+  $('price').append(euro(ev.price), el('small', { textContent: 'per person' + few }));
   $('price').hidden = false;
 }
 for (let n = 2; n <= ev.maxSeats; n++) $('seats').append(el('option', { value: n, textContent: `${n} people, ${euro(ev.price * n)}` }));
@@ -97,6 +104,7 @@ function showBooking(b, focus) {
 const ERRORS = {
   name: 'Please enter your full name.', email: 'Please check your email address.', phone: 'Please check your phone number.', seats: 'Please choose the number of places.',
   full: 'Sorry, the last places have just been taken.', soon: 'Booking isn’t open yet.', over: 'This event has already taken place.',
+  price_changed: 'The price has just changed. Please refresh the page to see the new one.',
   slow_down: 'Too many attempts. Please wait a minute and try again.',
 };
 $('form').addEventListener('submit', async e => {
@@ -111,7 +119,7 @@ $('form').addEventListener('submit', async e => {
   if (!$('email').value || !$('email').checkValidity()) return fail(ERRORS.email, 'email');
   if (f.phone.replace(/\D/g, '').length < 7) return fail(ERRORS.phone, 'phone');
   $('submit').disabled = true;
-  const b = await api('book', { ...f, seats: Number(f.seats) }).catch(() => ({ error: 'offline' }));
+  const b = await api('book', { ...f, seats: Number(f.seats), price: ev.price }).catch(() => ({ error: 'offline' }));
   $('submit').disabled = false;
   if (b.error) return fail(b.error === 'few_left' ? `Only ${b.left} ${b.left === 1 ? 'place is' : 'places are'} left. Please choose fewer.` : ERRORS[b.field] || ERRORS[b.error] || 'We couldn’t save your booking. Please try again in a moment.', b.field);
   $('err').hidden = true;
