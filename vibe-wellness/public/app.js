@@ -34,11 +34,11 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
 
 /* Price and availability */
 const few = ev.left !== null && ev.left > 0 && ev.left <= 5 ? `, ${ev.left} ${ev.left === 1 ? 'place' : 'places'} left` : '';
-if (ev.earlyUntil && ev.state === 'open') {
+if (ev.early && ev.state === 'open') {
   $('early-price').textContent = euro(ev.price);
   $('early-full').textContent = euro(ev.full);
-  $('early-note').textContent = `per person, until ${ev.earlyUntil}${few}`;
-  $('tag').textContent = `Early bird ${euro(ev.price)} until ${ev.earlyUntil}, then ${euro(ev.full)}`;
+  $('early-note').textContent = `per person until ${ev.early.until}${few}. ${euro(ev.full)} from ${ev.early.fullFrom}.`;
+  $('tag').textContent = `Early bird ${euro(ev.price)} until ${ev.early.until}. The price goes up to ${euro(ev.full)} on ${ev.early.fullFrom}.`;
   $('early').hidden = $('tag').hidden = false;
 } else if (ev.price) {
   $('price').append(euro(ev.price), el('small', { textContent: 'per person' + few }));
@@ -127,6 +127,11 @@ $('form').addEventListener('submit', async e => {
   store.set(b.key);
   showBooking(b, true);
 });
+
+/* Refund policy */
+const policy = $('policy');
+for (const b of document.querySelectorAll('.info')) b.addEventListener('click', () => policy.showModal());
+policy.addEventListener('click', e => { if (e.target === policy) policy.close(); });
 
 showForm();
 const saved = store.get();
