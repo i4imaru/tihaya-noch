@@ -35,6 +35,12 @@ wrangler.jsonc                         ссылка Revolut, цена, числ�
 
 Рисунки берутся со страницы, тексты и цена вписаны в `flyers/build.js`. Пересобрать после правок: `SITE=https://ваш-адрес node build.js` в папке `flyers` (нужны `playwright`, `qrcode`, `pdf-lib`). `SITE` попадает в QR-код.
 
+Рилс собирается отдельно, готовый файл в репозиторий не кладётся (большой):
+
+```bash
+node reel.js frames && python3 reel-music.py music.wav && ffmpeg -framerate 30 -i frames/%04d.jpg -i music.wav -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" -af volume=-2dB -c:v libx264 -crf 18 -c:a aac -b:a 192k -movflags +faststart -t 19.2 social/vibe-reel.mp4
+```
+
 ## Выкладка на Cloudflare
 
 1. Workers & Pages → Create → Import a repository, этот репозиторий. Имя проекта `vibe-wellness`, Root directory `vibe-wellness`, Deploy command `npx wrangler deploy`. База создаётся сама при первом деплое.

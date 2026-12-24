@@ -2,3 +2,4 @@ node_modules/
 .wrangler/
 *.sqlite
 .DS_Store
+vibe-wellness/flyers/social/*.mp4
