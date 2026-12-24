@@ -1265,7 +1265,7 @@ fsBtn.addEventListener('click',async()=>{track('act',{k:'fs'});
 /* ---------- home page, rooms gallery, arrows, keys, swipe, #hash ---------- */
 const home=$('#home');
 function cards(el,onPick){el.innerHTML='';SC.forEach((s,i)=>{const x=ST(s.key),b=document.createElement('button');b.className='card';b.dataset.i=i;
-  b.innerHTML=`<div class="ph"><img alt="" loading="lazy" src="${s.key==='jp'?'assets3/c40982199689f5fe.jpg':s.key+'/thumb.jpg'}"></div><div class="t"><b></b><span></span></div>`;
+  b.innerHTML=`<div class="ph"><img alt="" loading="lazy" src="${s.key==='jp'?'assets3/0106d91a68b1bf29.jpg':s.key+'/thumb.jpg'}"></div><div class="t"><b></b><span></span></div>`;
   b.querySelector('b').textContent=x.title;b.querySelector('span').textContent=x.tag;
   b.setAttribute('aria-label',`${x.title}, ${x.place}`);b.addEventListener('click',()=>onPick(i));el.appendChild(b)})}
 function markCur(el,i){el.querySelectorAll('.card').forEach(c=>c.classList.toggle('cur',+c.dataset.i===i))}
@@ -1302,9 +1302,9 @@ const slides=(()=>{
  function stop(){clearTimeout(timer);observer?.disconnect();frame?.remove();frame=null}
  function start(){
   if(frame||started)return;
-  if(!box.querySelector('img')){const img=new Image();img.alt='';img.src='assets3/jp-73aaf6cee0e2.webp';img.style.animation='none';img.className='on';box.append(img)}
+  if(!box.querySelector('img')){const img=new Image();img.alt='';img.src='assets3/85c5c5204f6990cc.webp';img.style.animation='none';img.className='on';box.append(img)}
   if(reduce||navigator.connection?.saveData)return;
-  frame=document.createElement('iframe');frame.tabIndex=-1;frame.inert=true;frame.src='./scene-jp.html?preview=1';box.append(frame);
+  frame=document.createElement('iframe');frame.tabIndex=-1;frame.inert=true;frame.src='./scene-jp.html?preview=1&v=634b513bce';box.append(frame);
   timer=setTimeout(stop,45000)
  }
  addEventListener('message',ev=>{
