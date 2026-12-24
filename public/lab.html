@@ -250,7 +250,7 @@ button,select{font-family:var(--body)}
 #letter #prepareLetter{width:100%;background:#ffcf94;border-radius:23px;color:#271a18;font-weight:700}
 #letter .address{margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:0 12px;flex-wrap:wrap;font-size:14px;user-select:text}
 #letter #copyLetter{color:#ffcf94;font-size:14px;text-decoration:underline;text-underline-offset:4px}
-</style><style>#progress3{width:min(224px,61vw);height:4px;border-radius:4px;background:#a7bce42b;box-shadow:0 0 0 1px #e6ecff09}#progress3 i{display:block;width:4%;height:100%;border-radius:4px;background:linear-gradient(90deg,#afa6ac,#f9d8a1 82%,#fff0d6);box-shadow:0 0 11px #ffd19666;transition:width .23s ease-out}#load #progress3{margin-top:17px}#load small{max-width:85vw;text-align:center}@media(prefers-reduced-motion:reduce){#progress3 i{transition:none}}</style><link rel="stylesheet" href="night-ui/theme.css?v=1"></head>
+</style><style>#progress3{width:min(224px,61vw);height:4px;border-radius:4px;background:#a7bce42b;box-shadow:0 0 0 1px #e6ecff09}#progress3 i{display:block;width:4%;height:100%;border-radius:4px;background:linear-gradient(90deg,#afa6ac,#f9d8a1 82%,#fff0d6);box-shadow:0 0 11px #ffd19666;transition:width .23s ease-out}#load #progress3{margin-top:17px}#load small{max-width:85vw;text-align:center}@media(prefers-reduced-motion:reduce){#progress3 i{transition:none}}</style><link rel="stylesheet" href="night-ui/theme.css?v=2"></head>
 <body>
 
 
@@ -294,58 +294,45 @@ button,select{font-family:var(--body)}
 
 <main class="veil home" id="home">
   <header class="top">
-    <div class="topin">
-      <button class="brand" id="brandBtn" data-ia="ui.home"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="currentColor" d="M25.75 26a14 14 0 0 1-15.5-21C2.3 7.7-1 18.1 3.93 25.87a14.36 14.36 0 0 0 23.88.54L29 24.7c-.9.56-2.15 1.07-3.25 1.3Z"/><path fill="currentColor" d="M22 1q.8 7.7 7.3 8.6Q22.8 10.1 22 18q-.9-7.9-7.4-8.4Q21 8.7 22 1ZM32.2 14q.26 4.1 3.7 4.4-3.4.3-3.7 4.4-.39-4.1-3.9-4.4 3.5-.3 3.9-4.4Z"/><circle cx="15" cy="18" r="1"/></svg><span data-i="meta.site">Тихая ночь</span></button>
-      <nav class="nav" data-ia="ui.home">
-        <a href="#s-rooms" data-i="home.navRooms">Комнаты</a>
-        <a href="#s-how" data-i="home.navAbout">Как это работает</a>
-        <a href="#s-tips" data-i="home.navTips">Как уснуть</a>
-      </nav>
-      <div class="topright">
-        <button id="ctaBreathe" data-ia="home.navBreathe"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20C5 20 2 15 2 10c6 0 10 4 10 10Zm0 0c7 0 10-5 10-10-6 0-10 4-10 10ZM7.3 11.1C7.6 8.1 9.2 5.3 12 3c2.8 2.3 4.4 5.1 4.7 8.1"/></svg><span data-i="home.navBreathe"></span></button>
-        <label class="locale"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.4"/><ellipse cx="12" cy="12" rx="4.3" ry="9.4"/><path d="M3 12h18"/></svg><span id="langShort" aria-hidden="true"></span><svg class="icon arr" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg><select class="langSel" id="langSel" data-ia="home.lang"></select></label>
-        <button id="mobileMenu" aria-expanded="false" aria-controls="jumpMenu" data-ia="night.menu"><svg viewBox="0 0 24 24" class="icon"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-      </div>
-    </div>
-    <div id="jumpMenu" hidden><a href="#s-rooms" data-i="home.navRooms"></a><a href="#s-breathe" data-i="home.navBreathe"></a><a href="#s-how" data-i="home.navAbout"></a><a href="#s-tips" data-i="home.navTips"></a><button type="button" data-i="letter.title" id="sendMenu"></button></div>
-  </header>
+    <button class="brand" id="brandBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.2A9 9 0 1 0 20.8 15 7.2 7.2 0 0 1 15.5 3.2z" fill="#ffb766" opacity=".9"/></svg><span data-i="meta.site">Тихая ночь</span></button>
+    <nav class="nav" data-ia="night.menu">
+      <a id="ctaRooms" href="#s-rooms" data-i="home.navRooms">Комнаты</a><a href="#s-how" data-i="home.navAbout">Как это работает</a><a href="#s-tips" data-i="home.navTips">Как уснуть</a><a href="#s-breathe" data-i="home.navBreathe">Дыхание</a>
+    </nav>
+    <select class="langSel" id="langSel" data-ia="home.lang"></select>
+<button id="mobileMenu" aria-expanded="false" aria-controls="jumpMenu" data-ia="night.menu"><svg viewBox="0 0 24 24" class="icon"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+<div id="jumpMenu" hidden><a href="#s-rooms" data-i="home.navRooms"></a><a href="#s-breathe" data-i="home.navBreathe"></a><a href="#s-how" data-i="home.navAbout"></a><a href="#s-tips" data-i="home.navTips"></a><button type="button" data-i="letter.title" id="sendMenu"></button></div>
+  
+</header>
   <section class="hero" aria-labelledby="featureTitle">
-    <div class="slides" id="slides" aria-hidden="true"><img id="stillCover" alt="" fetchpriority="high" decoding="async" width="1024" height="576"></div>
+<div class="slides" id="slides" aria-hidden="true"><img id="stillCover" alt="" fetchpriority="high" decoding="async" width="1024" height="576"></div>
+    
     <div class="heroIn">
-      <div id="feature" aria-live="polite" aria-atomic="true">
-        <div class="eyebrow"><span id="featurePlace"></span><i></i><span id="featureTag"></span></div>
-        <h1 id="featureTitle"></h1>
-        <p class="lead" id="featureText"></p>
-      </div>
-      <div class="ctas">
-        <button class="primary" id="ctaGo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.1 9 5v10l-9 5-9-5v-10zM3 7.1l9 5 9-5m-9 5v10M7.5 4.6l9 5"/></svg><span></span></button>
-        <button class="ghost" id="ctaRooms"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span data-i="night.all"></span></button>
-      </div>
-    </div>
-    <div class="pager">
-      <button id="motion" class="orbBtn" data-ia="night.pause"><svg class="icon pause" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5v10m6-10v10"/></svg><svg class="icon play" viewBox="0 0 20 20" aria-hidden="true"><path d="m6 4 9 6-9 6z"/></svg></button>
-      <div class="count" aria-hidden="true"><b id="pageNum">01</b><span><i id="pageBar"></i></span><b>10</b></div>
-      <button id="prevSlide" class="orbBtn" data-ia="ui.prevRoom"><svg class="icon" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
-      <button id="nextSlide" class="orbBtn" data-ia="ui.nextRoom"><svg class="icon" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
-    </div>
-  </section>
-        <div class="morning" id="morningIntro" hidden>
+      <h1 id="featureTitle" data-i="meta.site">Тихая ночь</h1>
+      <p class="lead" data-i="home.heroLead"></p>
+      <div class="morning" id="morningIntro" hidden>
         <b data-i="ui.morning">Доброе утро</b>
         <p id="morningText"></p>
         <div class="amounts"><button data-amt="1">$1</button><button data-amt="3">$3</button><button data-amt="5">$5</button><button data-amt="own" data-i="ui.payOwn"></button></div>
         <p class="payNote" data-i="ui.payNote"></p>
       </div>
+      <div class="ctas"><button class="primary" id="ctaGo"><span></span></button><button class="ghost" id="ctaBreathe" data-i="home.navBreathe"></button></div>
+      <small data-i="home.heroNote"></small>
+    </div>
+<button id="motion" class="orbBtn" data-ia="night.pause"><svg class="icon pause" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5v10m6-10v10"/></svg><svg class="icon play" viewBox="0 0 20 20" aria-hidden="true"><path d="m6 4 9 6-9 6z"/></svg></button>
+      
+  </section>
   <section class="band wide" id="s-rooms">
     <div class="wrap">
-      <div class="catalog">
-        <h2 data-i="home.roomsTitle"></h2>
-        <button id="favFilter" data-ia="night.saved" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M12 20.7C10 19 2 13.8 2 8.3 2 3 8.7 1.2 12 6.2 15.3 1.2 22 3 22 8.3c0 5.5-8 10.7-10 12.4Z"/></svg><span data-i="night.saved"></span></button>
+<div class="catalog"><div class="sh"><h2 data-i="home.roomsTitle"></h2><p data-i="home.roomsLead"></p></div><div class="catalogOptions">
+<button id="favFilter" data-ia="night.saved" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M12 20.7C10 19 2 13.8 2 8.3 2 3 8.7 1.2 12 6.2 15.3 1.2 22 3 22 8.3c0 5.5-8 10.7-10 12.4Z"/></svg><span data-i="night.saved"></span></button>
         <div id="modes" role="group" data-ia="night.version">
           <button id="mode3D" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.1 9 5v10l-9 5-9-5v-10zM3 7.1l9 5 9-5m-9 5v10"/></svg>3D</button>
           <button id="modeOriginal" aria-pressed="false" data-i="night.original"></button>
         </div>
       </div>
-      <div class="grid" id="introGrid"></div>
+      
+</div>
+<div class="grid" id="introGrid"></div>
       <div id="emptyFav" hidden><p data-i="night.empty"></p><button class="ghost" id="resetFav" data-i="night.all"></button></div>
     </div>
   </section>
@@ -1326,7 +1313,7 @@ fsBtn.addEventListener('click',async()=>{track('act',{k:'fs'});
 /* One active room. Preview is disposable and never owns history or audio. */
 const home=$('#home'),viewer3=$('#viewer3'),wait3=$('#wait3'),picker=$('#picker');
 const parentOrigin=location.protocol==='file:'?'*':location.origin;
-const order=['jp','room','dacha','ca','korea','sea','india','china','usa','latam'];
+const order=SC.map(s=>s.key);
 const valid=k=>order.includes(k);
 function safeData(k){try{return JSON.parse(store.get(k))}catch{return null}}
 const favData=safeData('tn_favorites'), favorites=new Set(Array.isArray(favData)?favData.filter(valid):[]);
@@ -1361,7 +1348,7 @@ function managePreview(){
    preview=document.createElement('iframe');preview.tabIndex=-1;preview.inert=true;
    preview.dataset.key=featured;preview.dataset.lang=LANG;
    preview.allowFullscreen=true;preview.allow='accelerometer; gyroscope';
-   preview.src='./scene-'+featured+'.html?'+new URLSearchParams({preview:'1',lang:LANG,v:'night4',original:t('night.original'),rooms:t('ui.rooms')});
+   preview.src='./scene-'+featured+'.html?'+new URLSearchParams({preview:'1',lang:LANG,v:'night5',original:t('night.original'),rooms:t('ui.rooms')});
    $('#slides').append(preview)
  },260)
 }
@@ -1373,26 +1360,12 @@ $('#motion').onclick=()=>{moving=!moving;store.set('tn_motion',moving?'1':'0');m
 if('IntersectionObserver' in window)new IntersectionObserver(es=>{visible=es[0].intersectionRatio>=.24;managePreview()},{root:home,threshold:[0,.24]}).observe($('#slides'));
 document.addEventListener('visibilitychange',managePreview);
 function updCta(){
- const s=ST(featured),idx=order.indexOf(featured);
- $('#featureTitle').textContent=s.title;
- const tag=s.tag.split('·').map(x=>x.trim()).filter(x=>x.toLocaleLowerCase()!==s.place.toLocaleLowerCase()).join(' · ');
- $('#featureTag').textContent=tag;
- $('#featurePlace').textContent=s.place;
- $('#featureTag').hidden=$('.eyebrow i').hidden=!tag;
- $('#featureText').textContent=I18[LANG].night?.intro?.[featured]||s.intro;
- $('#ctaGo span').textContent=t(mode3?'night.enter':'night.classic');
- $('#ctaGo svg').hidden=!mode3;
- $('#pageNum').textContent=String(idx+1).padStart(2,'0');$('#pageBar').style.width=(idx+1)*10+'%';
+ const remembered=store.get('tn_room')===featured;
+ $('#ctaGo span').textContent=mode3?(remembered?t('home.heroCtaLast',{room:ST(featured).title}):t('home.heroCta')):t('night.classic');
  const url=thumb(featured,mode3);
  if($('#stillCover').getAttribute('src')!==url){stopPreview();$('#stillCover').src=url}
  motionLabel();managePreview()
 }
-function step(n){featured=order[(order.indexOf(featured)+n+10)%10];updCta()}
-$('#prevSlide').onclick=()=>step(-1);$('#nextSlide').onclick=()=>step(1);
-let swipeStart;
-$('.hero').addEventListener('touchstart',e=>{swipeStart=e.touches.length===1?e.touches[0]:null},{passive:true});
-$('.hero').addEventListener('touchend',e=>{if(!swipeStart)return;const p=e.changedTouches[0],x=p.clientX-swipeStart.clientX;
- if(Math.abs(x)>60&&Math.abs(x)>2*Math.abs(p.clientY-swipeStart.clientY))step(x<0?1:-1);swipeStart=null},{passive:true});
 function cards(el,inside){
  const three=inside?!!frame3:mode3;
  el.replaceChildren();
@@ -1403,7 +1376,7 @@ function cards(el,inside){
    item.className='tile';b.className='card';b.dataset.i=IDX[k];
    b.innerHTML='<div class="ph"><img alt="" loading="lazy"></div><div class="t"><b></b><span></span></div>';
    b.querySelector('img').src=thumb(k,three);
-   b.querySelector('b').textContent=s.title;b.querySelector('span').textContent=s.place;
+   b.querySelector('b').textContent=s.title;b.querySelector('span').textContent=s.tag||s.place;
    b.setAttribute('aria-label',s.title+' · '+(three?'3D':t('night.original')));
    if(inside&&k===(key3||active2))b.setAttribute('aria-current','true');
    b.onclick=()=>{if(inside&&k===(key3||active2))closePicker();else visit(k,three,inside?'picker':'gallery',true)};
@@ -1443,7 +1416,7 @@ function jump(id){
  section=id;scrollSection(id);
 }
 home.querySelectorAll('.nav a,#jumpMenu a').forEach(a=>a.onclick=e=>{e.preventDefault();jump(a.hash.slice(1))});
-$('#brandBtn').onclick=()=>jump('');$('#ctaRooms').onclick=()=>jump('s-rooms');
+$('#brandBtn').onclick=()=>jump('');
 $('#ctaBreathe').onclick=()=>{jump('s-breathe');bwHome.start()};
 $('#ctaGo').onclick=()=>visit(featured,mode3,'cta',true);
 home.addEventListener('scroll',()=>$('.top').classList.toggle('scrolled',home.scrollTop>32),{passive:true});
@@ -1506,7 +1479,7 @@ function load3(k,candidate){
  }
  frame3=document.createElement('iframe');frame3.title=$('#waitTitle3').textContent;frame3.allowFullscreen=true;
  frame3.allow='accelerometer; gyroscope';frame3.inert=true;
- frame3.src='./scene-'+k+'.html?'+new URLSearchParams({v:'night4',original:t('night.original'),rooms:t('ui.rooms'),lang:LANG});
+ frame3.src='./scene-'+k+'.html?'+new URLSearchParams({v:'night5',original:t('night.original'),rooms:t('ui.rooms'),lang:LANG});
  const pending=frame3;
  pending.addEventListener('load',()=>{
    // A missing scene HTML may return the site's index (SPA fallback).
@@ -1599,7 +1572,7 @@ function route(initial=false){
 }
 addEventListener('popstate',()=>route());addEventListener('hashchange',()=>{if(section!==location.hash.slice(1)||home.hidden)route()});
 function renderLists(){
- gallery();menu(false);$('#langShort').textContent=LANG.toUpperCase();
+ gallery();menu(false);
 
   $('#tipsList').innerHTML='';(t('home.tips')||[]).forEach((x,i)=>{const d=document.createElement('article');d.className='tipc';d.innerHTML='<span></span><b></b><p></p>';
     d.querySelector('span').textContent=x.k||'';d.querySelector('b').textContent=x.t;d.querySelector('p').textContent=x.b;$('#tipsList').appendChild(d)});
