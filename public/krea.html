@@ -216,14 +216,14 @@ button,select{font-family:var(--body)}
   .nav{display:none}.top{justify-content:space-between}.band{padding:56px 16px}.hero{padding:96px 16px 44px}.tag{max-width:calc(100% - 130px)}}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation:none!important}}
 </style>
-</head>
+<style>#rooms #homeBtn{display:inline-flex;align-items:center;gap:7px;min-height:40px;min-width:40px;justify-content:center}#rooms #homeBtn svg{width:17px;height:17px}#rooms #homeBtn:hover{color:#ffd39e}#rooms #roomsBtn{min-height:40px;min-width:40px}#close3.orbBtn{display:flex;align-items:center;justify-content:center;width:auto;gap:8px;padding:0 15px;font:600 14px var(--body);color:var(--ink)}#close3.orbBtn svg{width:19px}</style></head>
 <body>
 
 
 <canvas id="scene" tabindex="0" data-ia="ui.sceneLabel"></canvas>
 <div class="tag chrome" id="tag"><b id="tTitle"></b><span id="tTag"></span></div>
 <div id="rooms" class="chrome">
-  <button class="pill" id="homeBtn" data-ia="ui.home"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.2A6 6 0 1 0 13.8 10 4.8 4.8 0 0 1 10.5 2.2z"/></svg></button>
+  <button class="pill" id="homeBtn" data-ia="ui.home"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10.1 12 3l9 7.1v9.1a1.8 1.8 0 0 1-1.8 1.8H15v-7H9v7H4.8A1.8 1.8 0 0 1 3 19.2Z"/></svg><span class="lbl" data-i="ui.home"></span></button>
   <button class="pill" id="roomsBtn" aria-haspopup="dialog"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="5" height="5" rx="1.2"/><rect x="9.5" y="1.5" width="5" height="5" rx="1.2"/><rect x="1.5" y="9.5" width="5" height="5" rx="1.2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.2"/></svg><span class="lbl" data-i="ui.rooms">Комнаты</span></button>
 </div>
 <button class="arrow chrome" id="prev" data-ia="ui.prevRoom"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button>
@@ -1225,8 +1225,8 @@ const slides=(()=>{const box=$('#slides');let i=Math.max(0,lastIdx()),cur_=null,
 function showHome(){home.hidden=false;home.classList.toggle('live',started);closePicker();openMenu(false);updCta();markCur($('#introGrid'),started?cur:lastIdx());home.focus({preventScroll:true});track('home');if(!started)slides.start()}
 function hideHome(){home.hidden=true;canvas.focus({preventScroll:true})}
 home.tabIndex=-1;
-$('#homeBtn').addEventListener('click',showHome);
-$('#brandBtn').addEventListener('click',()=>home.scrollTo({top:0,behavior:reduce?'auto':'smooth'}));
+$('#homeBtn').addEventListener('click',()=>location.assign(location.protocol==='file:'?'./index.html':'/'));
+$('#brandBtn').addEventListener('click',()=>location.assign(location.protocol==='file:'?'./index.html':'/'));
 $('#ctaGo').addEventListener('click',()=>{if(started)hideHome();else{const li=lastIdx();enter(li>=0?li:0,'cta')}});
 $('#ctaBreathe').addEventListener('click',()=>{const s=$('#s-breathe');home.scrollTo({top:s.offsetTop-60,behavior:reduce?'auto':'smooth'});setTimeout(()=>bwHome.start(),reduce?0:700)});
 home.querySelectorAll('.nav a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();const s=$(a.getAttribute('href'));home.scrollTo({top:s.offsetTop-60,behavior:reduce?'auto':'smooth'})}));
