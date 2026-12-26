@@ -306,9 +306,30 @@ window.irClock={value:0}
  t.generateMipmaps=false
  t.minFilter=t.magFilter=1006
  t.needsUpdate=true
- window.irBaked=Promise.race([irLoaded,new Promise(resolve=>setTimeout(()=>resolve(false),1900))]).then(ok=>{
+ window.vxIrradiance=t;window.irBaked=Promise.race([irLoaded,new Promise(resolve=>setTimeout(()=>resolve(false),1900))]).then(ok=>{
   if(ok){t.image=irMap;t.needsUpdate=true}
  })
+ return t
+}
+
+ // Begin with a neutral texture. Resolve independently of the interaction path.
+const vxImg=new Image()
+vxImg.decoding='async'
+const vxReady=new Promise(done=>{
+ vxImg.onload=()=>done(true)
+ vxImg.onerror=()=>done(false)
+})
+vxImg.src='/assets3/5f94d44018e89ac5a7a2.webp'
+window.vxBake=base=>{
+ const placeholder=document.createElement('canvas')
+ placeholder.width=placeholder.height=1
+ const t=new base.constructor(placeholder)
+ t.flipY=false;t.generateMipmaps=false
+ t.minFilter=t.magFilter=1006;t.needsUpdate=true
+ vxReady.then(ok=>{if(ok){
+  // WebGL2 texture storage is immutable once uploaded at placeholder size.
+  t.dispose();t.image=vxImg;t.needsUpdate=true
+ }})
  return t
 }
 
@@ -327,15 +348,70 @@ window.irClock={value:0}
   return tex
  }
 })()</script><script>(()=>{
- const irisImage=new Image()
+ // The colour art remains intact. Match by polar finish, map size and base
+// colour. Existing normal and roughness maps are always kept.
+const vxRules={"fff8ec-768x1024":["weave",3,11,0.34],"faf5ef-768x768":["weave",10,7,0.55],"ffffff-1443x978":["pulp",2,1.4,0.064],"ffffff-1443x953":["pulp",2,1.4,0.064],"fff9f2-1024x1024":["pulp",5,5,0.22],"fff3ef-1024x1024":["pulp",2,2,0.14]}
+const vxPairs=Object.fromEntries(Object.entries({"weave":["/assets3/87c95cb6d5fab106c0b0.webp","/assets3/c750c6779552b235d4f0.webp"],"pulp":["/assets3/0806fc8ecc99838df7e5.webp","/assets3/872211c95801e493877d.webp"]}).map(([key,paths])=>[key,paths.map(src=>{
+ const img=new Image()
+ img.decoding='async';img.src=src
+ return img
+})]))
+const vxSurfaces=scene=>{
+ const made=new Map(),seen=new Set()
+ const tex=(image,u,v,normal=false)=>{
+  let key=image.src+':'+u+':'+v
+  if(!made.has(key)){
+   // A congested first load must not permanently drop either detail map.
+   // A flat normal and unit roughness leave the original material intact.
+   const ready=image.complete&&image.naturalWidth>0
+   let source=image
+   if(!ready){
+    source=document.createElement('canvas')
+    source.width=source.height=1
+    const ctx=source.getContext('2d')
+    ctx.fillStyle=normal?'#8080ff':'#fff';ctx.fillRect(0,0,1,1)
+   }
+   const t=new window.tnTex(source)
+   if(!ready&&!image.complete)image.addEventListener('load',()=>{
+    t.dispose();t.image=image;t.needsUpdate=true
+   },{once:true})
+   t.wrapS=t.wrapT=1000;t.repeat.set(u,v);t.anisotropy=4;t.needsUpdate=true
+   made.set(key,t)
+  }
+  return made.get(key)
+ }
+ scene.traverse(obj=>{
+  if(!obj.isMesh||obj.isSkinnedMesh||!obj.geometry.attributes.uv)return
+  for(const mat of [].concat(obj.material)){
+   if(!mat?.isMeshStandardMaterial||!mat.map||seen.has(mat)||mat.alphaTest>.01)continue
+   seen.add(mat)
+   const {width:w,height:h}=mat.map.image||{}
+   const rule=vxRules[mat.color.getHexString()+'-'+w+'x'+h]
+   if(!rule)continue
+   const [key,u,v,s]=rule,[n,r]=vxPairs[key]
+   let dirty=false
+   if(!mat.normalMap&&!mat.bumpMap){
+    mat.normalMap=tex(n,u,v,true)
+    mat.normalScale.set(s,s);dirty=true
+   }
+   if(!mat.roughnessMap){
+    mat.roughnessMap=tex(r,u,v);dirty=true
+   }
+   if(dirty)mat.needsUpdate=true
+  }
+ })
+}
+
+const irisImage=new Image()
 irisImage.decoding='async'
 const irisReady=new Promise(done=>{
  irisImage.onload=()=>done(true)
  irisImage.onerror=()=>done(false)
 })
 irisImage.src='/assets3/01d115d08f7b5f184e65.webp'
-const irisCode="// Octahedral room captures. Linear HDR, two locations, two light states.\n// Each tile includes one texel of seam padding outside the folded octahedron.\nuniform sampler2D irisAtlas;\nuniform vec3 irisState;\nuniform vec4 irisFinish;\nvec2 irisOct(vec3 d){\n vec2 a=d.xz/max(dot(abs(d),vec3(1.)),.0001);\n if(d.y<0.)a=(1.-abs(a.yx))*mix(vec2(-1.),vec2(1.),step(vec2(0.),a));\n return (a*.5+.5)*(.98765432)+.00617284;\n}\nvec3 irisDecode(vec2 st){\n vec3 enc=texture2D(irisAtlas,st).rgb;\n return (exp2(7.96875*enc)-1.)*.020833333;\n}\nvec3 irisLobe(vec2 coord,float layer,float t){\n vec2 a=(coord+vec2(floor(layer),t))*vec2(.33333333,.25);\n vec2 dx=vec2(.33333333,0.);\n vec2 dy=vec2(0.,.25);\n float f=fract(layer);\n if(irisState.x>.998)return mix(irisDecode(a+dy),irisDecode(a+dy+dx),f);\n vec3 cold=mix(irisDecode(a),irisDecode(a+dx),f);\n if(irisState.x<.002)return cold;\n vec3 warm=mix(irisDecode(a+dy),irisDecode(a+dy+dx),f);\n return mix(cold,warm,irisState.x);\n}\nvec3 irisRoom(vec3 pos,vec3 ray,float rough){\n const vec3 lo=vec3(-3.1,-0.08,-0.23),hi=vec3(3.1,3.13,5.92);\n const vec3 tablePos=vec3(0.71,1.02,2.52),windowPos=vec3(-0.98,1.31,1.76);\n vec3 inside=clamp(pos,lo+.021,hi-.021);\n vec3 edge=mix(lo,hi,step(vec3(0.),ray));\n vec3 dist=abs(edge-inside)/max(abs(ray),vec3(.0001));\n vec3 hit=inside+ray*min(dist.x,min(dist.y,dist.z));\n float blendWeight=dot(pos-tablePos,windowPos-tablePos)/dot(windowPos-tablePos,windowPos-tablePos);\n float lod=clamp((rough-.15)*4.76,0.,1.)+clamp((rough-.36)*3.5714,0.,.9999);\n if(blendWeight>=.93)return irisLobe(irisOct(hit-windowPos),lod,2.);\n vec3 t=irisLobe(irisOct(hit-tablePos),lod,0.);\n if(blendWeight<=.04)return t;\n vec3 w=irisLobe(irisOct(hit-windowPos),lod,2.);\n return mix(t,w,smoothstep(.04,.93,blendWeight));\n}\n// IRIS_BODY\n{\n vec3 posI=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;\n vec3 nI=inverseTransformDirection(normal,viewMatrix);\n vec3 viewI=normalize(cameraPosition-posI);\n float ndvI=clamp(dot(viewI,nI),0.,1.);\n vec3 rayI=reflect(-viewI,nI);\n float rI=clamp(roughnessFactor*irisFinish.y,.14,.72);\n float edgeI=pow(1.-ndvI,4.);\n vec3 envI=irisRoom(posI,rayI,rI);\n float sumI=dot(max(outgoingLight,vec3(0.)),vec3(.2126,.7152,.0722));\n float contactI=mix(.28,1.,smoothstep(.0008,.042,sumI));\n float indoorI=smoothstep(-.33,.16,posI.z);\n float respI=irisState.z*irisFinish.x*contactI*indoorI;\n float exposureI=mix(.56,1.,irisState.y);\n vec3 f0I=mix(vec3(.041),(.18+.82*diffuseColor.rgb)*.59,clamp(metalnessFactor,0.,1.));\n vec3 frI=f0I+edgeI*(1.-rI)*(.61-f0I);\n float occI=1.-.54*rI*rI;\n vec3 specI=envI*frI*occI*exposureI;\n specI+=envI*irisFinish.z*(.06+.19*edgeI);\n outgoingLight+=respI*(specI-outgoingLight*.012*(1.-irisFinish.z));\n}\n".split('// IRIS_BODY')
+const irisCode="// Octahedral room captures. Linear HDR, two locations, two light states.\n// Each tile includes one texel of seam padding outside the folded octahedron.\nuniform sampler2D irisAtlas;\nuniform vec3 irisState;\nuniform vec4 irisFinish;\nvec2 irisOct(vec3 d){\n vec2 a=d.xz/max(dot(abs(d),vec3(1.)),.0001);\n if(d.y<0.)a=(1.-abs(a.yx))*mix(vec2(-1.),vec2(1.),step(vec2(0.),a));\n return (a*.5+.5)*(.98765432)+.00617284;\n}\nvec3 irisDecode(vec2 st){\n vec3 enc=texture2D(irisAtlas,st).rgb;\n return (exp2(7.96875*enc)-1.)*.020833333;\n}\nvec3 irisLobe(vec2 coord,float layer,float t){\n vec2 a=(coord+vec2(floor(layer),t))*vec2(.33333333,.25);\n vec2 dx=vec2(.33333333,0.);\n vec2 dy=vec2(0.,.25);\n float f=fract(layer);\n if(irisState.x>.998)return mix(irisDecode(a+dy),irisDecode(a+dy+dx),f);\n vec3 cold=mix(irisDecode(a),irisDecode(a+dx),f);\n if(irisState.x<.002)return cold;\n vec3 warm=mix(irisDecode(a+dy),irisDecode(a+dy+dx),f);\n return mix(cold,warm,irisState.x);\n}\nvec3 irisRoom(vec3 pos,vec3 ray,float rough){\n const vec3 lo=vec3(-3.1,-0.08,-0.23),hi=vec3(3.1,3.13,5.92);\n const vec3 tablePos=vec3(0.71,1.02,2.52),windowPos=vec3(-0.98,1.31,1.76);\n vec3 inside=clamp(pos,lo+.021,hi-.021);\n vec3 edge=mix(lo,hi,step(vec3(0.),ray));\n vec3 dist=abs(edge-inside)/max(abs(ray),vec3(.0001));\n vec3 hit=inside+ray*min(dist.x,min(dist.y,dist.z));\n float blendWeight=dot(pos-tablePos,windowPos-tablePos)/dot(windowPos-tablePos,windowPos-tablePos);\n float lod=clamp((rough-.15)*4.76,0.,1.)+clamp((rough-.36)*3.5714,0.,.9999);\n if(blendWeight>=.93)return irisLobe(irisOct(hit-windowPos),lod,2.);\n vec3 t=irisLobe(irisOct(hit-tablePos),lod,0.);\n if(blendWeight<=.04)return t;\n vec3 w=irisLobe(irisOct(hit-windowPos),lod,2.);\n return mix(t,w,smoothstep(.04,.93,blendWeight));\n}\n// Per-light GGX. Add the angular area of each light to the slope variance.\n// The visibility field contains occluded illuminance, with the falloff baked in.\nuniform sampler2D vxField;\nconst vec3 vxL=vec3(-2.1,1.66,0.88),vxW=vec3(-0.14,1.76,-0.14);\nconst vec3 vxLow=vec3(-3.1,-0.1,-0.23),vxScale=1./(vec3(3.1,3.13,5.92)-vxLow);\nvec3 vxLight(vec3 n,vec3 v,vec3 l,vec3 f0,float nv,float a2,float area2){\n float d2=max(dot(l,l),.001);\n vec3 dir=l*inversesqrt(d2);\n float nl=max(dot(n,dir),0.);\n vec3 h=(dir+v)*inversesqrt(max(2.+2.*dot(dir,v),.0001));\n float nh=clamp(dot(n,h),0.,1.);\n float vh=clamp(dot(v,h),0.,1.);\n vec3 F=f0+(1.-f0)*pow(1.-vh,5.);\n float w=min(.98,a2+area2/(4.*d2+area2));\n float f=nh*nh*(w-1.)+1.;\n float D=.318309886*w/max(f*f,.000001);\n float G=.5/max(.001,nl*sqrt(nv*nv*(1.-w)+w)+nv*sqrt(nl*nl*(1.-w)+w));\n return F*(nl*D*G);\n}\nvec3 vxFieldSample(vec3 uvw){\n vec3 q=clamp(uvw,vec3(.00525,.00896,.00525),vec3(.99475,.99104,.99475));\n float u=q.z*96.-.5;\n float i=floor(u);\n vec2 p=vec2(mod(i,12.),floor(i/12.));\n vec2 a=(p+q.xy)*vec2(.0833333333,.125);\n vec2 b=a+mix(vec2(.0833333333,0.),vec2(-.9166666667,.125),step(10.5,p.x));\n a.x*=.8372093023;b.x*=.8372093023;\n vec3 m=mix(texture2D(vxField,a).rgb,texture2D(vxField,b).rgb,fract(u));\n return m*m;\n}\n// IRIS_BODY\n{\n vec3 posI=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;\n vec3 nI=inverseTransformDirection(normal,viewMatrix);\n vec3 viewI=normalize(cameraPosition-posI);\n float ndvI=clamp(dot(viewI,nI),.02,1.);\n vec3 rayI=reflect(-viewI,nI);\n vec3 ddxI=dFdx(nI),ddyI=dFdy(nI);\n float slopeI=.16*(dot(ddxI,ddxI)+dot(ddyI,ddyI));\n float r0I=clamp(roughnessFactor*irisFinish.y,.19,.91);\n float a2I=min(.83,r0I*r0I*r0I*r0I+min(.12,slopeI));\n float rI=sqrt(sqrt(a2I));\n float edgeI=pow(1.-ndvI,4.);\n vec3 envI=irisRoom(posI,rayI,rI);\n float sumI=dot(max(outgoingLight,vec3(0.)),vec3(.2126,.7152,.0722));\n float contactI=mix(.19,1.,smoothstep(.0008,.057,sumI));\n float indoorI=smoothstep(-.33,.16,posI.z);\n float respI=irisState.z*contactI*indoorI;\n float exposureI=mix(.56,1.,irisState.y);\n vec3 f0I=mix(vec3(.041),(.18+.82*diffuseColor.rgb)*.59,clamp(metalnessFactor,0.,1.));\n vec3 frI=f0I+edgeI*(1.-rI)*(.69-f0I);\n vec3 specI=envI*(frI*(1.-.52*rI*rI)*exposureI+irisFinish.z*(.06+.19*edgeI));\n vec3 irradianceI=vxFieldSample((posI+nI*.064-vxLow)*vxScale);\n float lightI=irradianceI.r*irisState.x;\n float apertureI=(irradianceI.b+.19*irradianceI.g)*irisState.y;\n vec3 warmI=vec3(1.,.51,.174)*lightI;\n vec3 coolI=vec3(.198,.592,1.)*apertureI;\n vec3 dlI=vxL-posI,dwI=vxW-posI;\n float fiberI=max(0.,-irisFinish.w);\n vec3 lobesI;\n if(irisFinish.w<0.){\n   // Directional sheen of threads. Keep weave colour visible in grazing light.\n   vec3 tintI=mix(vec3(.72),sqrt(max(diffuseColor.rgb,vec3(.0))),.53);\n   float weftI=(1.-ndvI)*(1.-ndvI)*(.67+.33*rI);\n   lobesI=fiberI*(.026+.33*weftI)*tintI*(warmI+coolI);\n }else{\n   vec3 wI=vxLight(nI,viewI,dlI,f0I,ndvI,a2I,0.04024036);\n   vec3 cI=vxLight(nI,viewI,dwI,f0I,ndvI,a2I,0.8145060000000001);\n   vec3 rawI=irisFinish.w*(warmI*wI*2.35+coolI*cI*1.83);\n   lobesI=rawI/(1.+1.72*max(max(rawI.r,rawI.g),rawI.b));\n }\n float conservationI=irisFinish.x*.017*(1.-irisFinish.z);\n outgoingLight+=respI*(irisFinish.x*specI+lobesI-conservationI*outgoingLight);\n}\n".split('// IRIS_BODY')
 window.irisApply=async scene=>{
+ vxSurfaces(scene)
  if(!await Promise.race([irisReady,new Promise(done=>setTimeout(()=>done(false),600))]))return
  const env=new window.tnTex(irisImage)
  env.flipY=false
@@ -345,18 +421,26 @@ window.irisApply=async scene=>{
  const seen=new Set()
  const styleFor=mat=>{
    const code=mat.color.getHexString(),r=mat.roughness,metal=mat.metalness
+   const tex=mat.map?.name||''
+   // Weight, perceptual roughness scale, clear coat, area response.
+   // Negative area response selects the grazing fabric lobe.
    if(mat.transparent){
-    if(r<=.25&&mat.opacity>=.085&&mat.opacity<.79)return [2.4,.95,.93,0]
+    if(r<=.25&&mat.opacity>=.085&&mat.opacity<.79)return [2.26,.94,.87,.41]
+    if(code==='fff8ec'&&mat.map)return [.24,.95,0,-.8]
     return null
    }
-   if(metal>.36)return [1.01,.71,0,0]
-   if(r<.25)return [1.56,1.,.36,0]
-   if(r<=.46)return [1.19,1.,.13,0]
-   if(mat.map?.name==='enamel')return [.95,.55,.06,0]
-   if(types[0].has(code)&&mat.map)return [.87,.53,.026,0]
-   if(types[1].has(code)&&mat.map)return [.29,.88,0,0]
-   if(types[3].has(code)&&code!=='ffffff'&&mat.map)return [.68,.69,0,0]
-   if(r<.57&&mat.map)return [.91,.79,.07,0]
+   if(metal>.36)return [1.01,.71,0,.68]
+   if(r<.25)return [1.51,.99,.32,.88]
+   if(r<=.46)return [1.22,.96,.12,1.02]
+   if(tex==='enamel')return [1.09,.55,.09,.94]
+   if(/^(tatami|usaBed|usaBedPlain|orinuno|linen|sofa|washi)$/.test(tex)||types[1].has(code)&&mat.map||code==='faf5ef')return [.36,.86,0,-.89]
+   if(/^(tsuchi|lime|paper|plafond)$/.test(tex))return [.31,.81,0,.18]
+   if(/^(sugi|kuri|hinoki|elm|fir|grain|frame|trim|straight|reveal|pine|urushi)$/.test(tex))return [1.07,.59,.056,.78]
+   if(tex==='andesite')return [.72,.69,.012,.63]
+   if(types[0].has(code)&&mat.map)return [.92,.59,.028,.74]
+   if(types[3].has(code)&&code!=='ffffff'&&mat.map)return [.72,.66,0,.62]
+   if(mat.map&&r<.69)return [.82,.68,.054,.64]
+   if(mat.map&&mat.roughnessMap&&mat.normalMap)return [.32,.86,0,.22]
    return null
  }
  scene.traverse(obj=>{
@@ -367,11 +451,11 @@ window.irisApply=async scene=>{
    const params=styleFor(mat)
    if(!params)continue
    const prior=mat.onBeforeCompile,key=mat.customProgramCacheKey()
-   mat.customProgramCacheKey=()=>key+'-iris-1'
+   mat.customProgramCacheKey=()=>key+'-iris-vx2'
    mat.onBeforeCompile=function(shader,renderer){
     prior.call(this,shader,renderer)
     if(!shader.fragmentShader.includes('#include <opaque_fragment>'))return
-    Object.assign(shader.uniforms,{irisAtlas:{value:env},irisState:power,irisFinish:{value:params}})
+    Object.assign(shader.uniforms,{irisAtlas:{value:env},vxField:{value:window.vxIrradiance},irisState:power,irisFinish:{value:params}})
     shader.fragmentShader=irisCode[0]+shader.fragmentShader.replace('#include <opaque_fragment>',()=>irisCode[1]+'\n#include <opaque_fragment>')
    }
    mat.needsUpdate=true
@@ -426,7 +510,56 @@ window.irisApply=async scene=>{
  outgoingLight+=tnGlow.z*reached*(lightTn+molTn+fuzzTn);
 }`
  let lamp=1
+ // The existing foliage pass is folded into this resolve. Colour is scene-linear.
+// Reproject camera motion, clip history to the current neighbourhood and reject
+// a pixel if its depth or colour no longer belongs to this part of the room.
+const historyBuffers=new WeakMap()
+const compact=matchMedia('(pointer:coarse)').matches
+const previewOnly=new URLSearchParams(location.search).get('preview')==='1'
+let vxSettings={}
+window.vxResolve=(rt,camera,post,pass,slot,plants)=>{
+ const {width:w,height:h}=rt
+ const src=post.uniforms[slot]
+ let data=historyBuffers.get(rt)
+ const reduced=vxSettings.still
+ const allowed=!previewOnly&&!vxSettings.savePower&&vxSettings.fx!==0&&w*h<=(compact?1540000:2850000)
+ if(!allowed||(!plants&&reduced)){
+  src.value=rt.texture
+  if(data){data.a.dispose();data.b.dispose();data.mat.dispose();historyBuffers.delete(rt)}
+  return
+ }
+ const wrap=value=>({value})
+ if(!data){
+  const make=()=>new rt.constructor(w,h,{type:rt.texture.type,depthBuffer:false,stencilBuffer:false})
+  const mat=new post.constructor({
+    uniforms:{hdr:wrap(rt.texture),depth:wrap(rt.depthTexture),oldColor:wrap(null),
+      previousFromNow:wrap(camera.projectionMatrix.clone()),pixel:wrap([1/w,1/h]),validity:wrap(0),shutter:wrap(0)},
+    vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:"varying vec2 v;\nuniform sampler2D hdr, depth, oldColor;\nuniform mat4 previousFromNow;\nuniform vec2 pixel;\nuniform float validity, shutter;\nvoid main(){\n vec4 center=texture2D(hdr,v);\n float z=texture2D(depth,v).x;\n vec4 prev=previousFromNow*vec4(v*2.-1.,z*2.-1.,1.);\n vec3 clip=prev.xyz/max(prev.w,.00001);\n vec2 pastUV=.5+.5*clip.xy;\n vec2 delta=pastUV-v;\n float travel=length(delta/pixel);\n vec2 px=pixel*.668;\n vec4 a=texture2D(hdr,v+px),b=texture2D(hdr,v-px);\n vec4 c=texture2D(hdr,v+vec2(px.x,-px.y)),d=texture2D(hdr,v+vec2(-px.x,px.y));\n vec4 avg=.25*(a+b+c+d);\n float leaf=smoothstep(.02,.58,1.-min(center.a,avg.a));\n vec3 lo=min(center.rgb,min(min(a.rgb,b.rgb),min(c.rgb,d.rgb)));\n vec3 hi=max(center.rgb,max(max(a.rgb,b.rgb),max(c.rgb,d.rgb)));\n float contrast=dot(hi-lo,vec3(.22,.64,.14));\n float response=smoothstep(.005,.057,contrast);\n vec3 now=mix(center.rgb,avg.rgb,mix(.07*response,.46,leaf));\n float valid=validity*step(.06,prev.w)*(1.-smoothstep(3.,10.,travel));\n if(valid>.001&&all(greaterThan(pastUV,pixel))&&all(lessThan(pastUV,1.-pixel))){\n  vec4 past=texture2D(oldColor,pastUV);\n  float oldZ=sqrt(max(.0,.5-.5*clip.z));\n  float change=abs(oldZ-past.a)/max(.001,oldZ);\n  float depthConfidence=1.-smoothstep(.007,.063,change);\n  vec3 span=(hi-lo)*.085+.00045;\n  vec3 history=clamp(past.rgb,lo-span,hi+span);\n  float outlier=length(history-past.rgb)/(.02+length(hi-lo));\n  float rejection=1.-smoothstep(.06,.61,outlier);\n  float subpixel=smoothstep(.019,.37,travel);\n  float w=mix((.17+.28*subpixel)*response,.71,leaf);\n  w*=1.-.52*smoothstep(.42,3.8,travel);\n  now=mix(now,history,valid*depthConfidence*rejection*w);\n }\n // Short symmetric shutter. Never use history for a sweep or sample across\n // a foreground silhouette. No blur in a resting or reduced-motion view.\n if(travel>1.3&&travel<69.&&shutter>.0){\n  float w=shutter*smoothstep(1.3,5.,travel)*(1.-smoothstep(32.,69.,travel));\n  vec2 stepUV=delta*min(.14,1.22/travel);\n  vec2 da=vec2(texture2D(depth,v+stepUV).x,texture2D(depth,v-stepUV).x);\n  float edge=max(abs(da.x-z),abs(da.y-z))/max(.00008,1.-z);\n  w*=1.-smoothstep(.024,.158,edge);\n  vec3 exposed=.5*(texture2D(hdr,v+stepUV).rgb+texture2D(hdr,v-stepUV).rgb);\n  now=mix(now,clamp(exposed,lo,hi),w);\n }\n gl_FragColor=vec4(now,sqrt(max(.0,1.-z)));\n}\n",depthTest:false,depthWrite:false,toneMapped:false
+  })
+  data={a:make(),b:make(),mat,prev:camera.projectionMatrix.clone(),stamp:0,ok:false}
+  historyBuffers.set(rt,data)
+ }
+ const {a,b,prev,mat}=data,u=mat.uniforms
+ if(a.width!==w||a.height!==h){
+  a.setSize(w,h);b.setSize(w,h);data.ok=false
+  u.pixel.value=[1/w,1/h]
+ }
+ const now=performance.now(),dt=now-data.stamp
+ const valid=data.ok&&dt>0&&dt<125&&!document.hidden
+ u.validity.value=valid?Math.min(1,62/dt):0
+ u.shutter.value=valid&&!reduced?.16*Math.min(1,28/dt):0
+ u.oldColor.value=a.texture
+ u.depth.value=rt.depthTexture
+ u.hdr.value=rt.texture
+ u.previousFromNow.value.multiplyMatrices(prev,camera.matrixWorld).multiply(camera.projectionMatrixInverse)
+ pass(mat,b)
+ prev.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+ data.stamp=now;data.ok=true;data.a=b;data.b=a;src.value=b.texture
+}
+
  window.tnUpdate=(dt,state)=>{
+ vxSettings=state
  if(!state.still)window.irAnim(Math.min(dt,.105))
   const v=power.value
   lamp+=((state.lamp?1:0)-lamp)*(state.still?1:1-Math.exp(-dt*5.2))
@@ -5096,7 +5229,7 @@ float beam(vec3 p){
  float openings=band(q.x,-1.62,-.91,w)+band(q.x,-.83,-.25,w)+band(q.x,-.17,.39,w)+band(q.x,.47,1.04,w);
  float v=band(q.y,1.,2.52,w)*openings;
  return v*exp(-.39*p.z)*(.13+.87*exp(-3.1*pow(abs(q.y-2.08),2.)))*smoothstep(-.02,.08,p.z);
-}`;function o4(n,t,e,i){let s=!!n.extensions.has("EXT_color_buffer_float"),o=s?Hi:ri,r=new Yn(1,1,{type:o,depthTexture:new ps(1,1,Li)}),a=()=>new Yn(1,1,{type:o,depthBuffer:!1}),c=Array.from({length:5},()=>[a(),a()]),l=new bo,d=new Ro(-1,1,1,-1,0,1),f=new Xe(new tn(2,2),new yn);f.frustumCulled=!1,l.add(f);let h=b=>({value:b}),g={wiped:h(L6()),tnLight:h(window.tnBake(r.texture)),irClock:window.irClock,tnAir:h(window.irisAir(r.texture)),base:h(r.texture),depthMap:h(r.depthTexture),source:h(null),delta:h(new qt),stepMode:h(0),time:h(0),lamp:h(1),rain:h(0),strength:h(1),resolution:h(new qt),inverseP:h(e.projectionMatrixInverse),world:h(e.matrixWorld),pet:h(0)};c.forEach(([b],T)=>g["b"+T]=h(b.texture));let m=b=>new bn({depthTest:!1,depthWrite:!1,uniforms:g,vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}",fragmentShader:`varying vec2 v;
+}`;function o4(n,t,e,i){let s=!!n.extensions.has("EXT_color_buffer_float"),o=s?Hi:ri,r=new Yn(1,1,{type:o,depthTexture:new ps(1,1,Li)}),a=()=>new Yn(1,1,{type:o,depthBuffer:!1}),c=Array.from({length:5},()=>[a(),a()]),l=new bo,d=new Ro(-1,1,1,-1,0,1),f=new Xe(new tn(2,2),new yn);f.frustumCulled=!1,l.add(f);let h=b=>({value:b}),g={wiped:h(L6()),tnLight:h(window.tnBake(r.texture)),vxBounce:h(window.vxBake(r.texture)),irClock:window.irClock,tnAir:h(window.irisAir(r.texture)),base:h(r.texture),depthMap:h(r.depthTexture),source:h(null),delta:h(new qt),stepMode:h(0),time:h(0),lamp:h(1),rain:h(0),strength:h(1),resolution:h(new qt),inverseP:h(e.projectionMatrixInverse),world:h(e.matrixWorld),pet:h(0)};c.forEach(([b],T)=>g["b"+T]=h(b.texture));let m=b=>new bn({depthTest:!1,depthWrite:!1,uniforms:g,vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}",fragmentShader:`varying vec2 v;
 `+b}),v=m(`
  uniform sampler2D source;uniform vec2 delta;uniform int stepMode;
  void main(){
@@ -5184,33 +5317,50 @@ vec3 irScatter(vec3 L,vec3 ro,vec3 pos,float energy,float wet){
  if(reach<=.001)return L;
  vec3 origin=(ro+ray*a-irMin)*irScale;
  vec3 span=ray*reach*irScale;
+  // Integrate the measured lamp, skylight and moon visibility along the actual
+ // depth-clipped segment. The first moment localises the foliage silhouette.
  vec3 sum=vec3(0.);
+ float moment=0.;
  const int N=8;
  for(int j=0;j<N;j++){
-   vec3 m=irSample(origin+span*((float(j)+.5)/float(N)));
-   sum+=m*(vec3(.07,.12,.19)+m*vec3(1.37,.68,.39));
+   float w=(float(j)+.5)/float(N);
+   vec3 m=irSample(origin+span*w);
+   vec3 scatter=m*(vec3(.07,.12,.19)+m*vec3(1.37,.68,.39));
+   sum+=scatter;
+   moment+=w*scatter.g;
  }
+ float centre=moment/max(sum.g,.00001);
  sum*=reach/float(N);
- float alignLight=max(dot(ray,irMoon),.0);
- float phaseMoon=.42+.81*pow(alignLight,4.);
+ float phaseMoon=max(dot(ray,irMoon),.0);
  float phaseLamp=max(dot(ray,normalize(irBulb-ro+vec3(.00001))),.0);
- float warmth=irPower.x*energy*(.37+.79*phaseLamp*phaseLamp);
- float cool=irPower.y*(1.-.65*wet);
- vec3 lightFog=sum.r*vec3(.042,.018,.0048)*warmth;
- lightFog+=sum.g*vec3(.0018,.0092,.023)*cool*phaseMoon;
- lightFog+=sum.b*vec3(.0013,.0045,.0085)*irPower.z*(1.-.25*wet);
+ float warmth=irPower.x*energy*(.31+.93*phaseLamp*phaseLamp);
+ float cool=irPower.y*(1.-.78*wet);
  float surfaceLum=dot(L,vec3(.2126,.7152,.0722));
- float body=1.-smoothstep(.043,.39,surfaceLum);
- // Conserve dark silhouettes and avoid a second bright core in front of windows.
- float limit=mix(.07,.86,smoothstep(.002,.054,surfaceLum));
- vec3 hue=max(L,vec3(.0));
- vec3 tint=hue/(.061+surfaceLum);
- vec3 scattered=lightFog*(.78+.22*min(tint,vec3(2.)));
- vec3 after=L*(1.-min(.109,.031*sum.r*energy+.021*sum.g+.009*sum.b));
- return after+scattered*(.24+.76*body)*limit;
+ vec3 tint=max(L,vec3(.0))/(.061+surfaceLum);
+ float density=0.;
+ if(sum.g>.0005){
+   float mid=a+reach*centre;
+   float delta=min(.24,reach*.18);
+   vec3 probe=ro+ray*mid;
+   float s=irShadow(probe)*.48+.26*(irShadow(probe+ray*delta)+irShadow(probe-ray*delta));
+   density=max(0.,sum.g*(1.-s*.88));
+ }
+ float moon=pow(phaseMoon,5.);
+ float halo=.24+phaseLamp*phaseLamp*.76;
+ vec3 local=sum.r*vec3(.053,.023,.0068)*0.520*warmth*(0.96);
+ vec3 beam=density*vec3(.003,.023,.052)*0.540*cool*(.47+moon*1.35)*(1.42);
+ vec3 haze=sum.b*vec3(.001,.004,.009)*(.73+.38*phaseMoon)*(1.-wet*.27);
+ float mixBand=sqrt(max(.0,sum.r*(sum.g+.65*sum.b)*warmth*cool));
+ vec3 midtone=vec3(.013,.0015,.0085)*mixBand;
+ float fog=clamp(.042*sum.r*energy+.021*density+.015*sum.b,.0,.14);
+ vec3 transmission=L*(1.-fog);
+ vec3 add=(local+beam+haze+midtone)*(.85+.15*min(tint,vec3(2.)));
+ float keep=.19+.81*smoothstep(.0012,.058,surfaceLum);
+ return transmission+add*keep*(1.-.79*smoothstep(.13,.74,surfaceLum));
 }
 
-uniform sampler2D tnLight;
+
+uniform sampler2D tnLight,vxBounce;
 vec3 tnIrradiance(vec3 rgb,vec3 p,float lampLevel,float wetness,float effects){
  const vec3 lo=vec3(-3.1000,-.13,-0.2300);
  const vec3 hi=vec3(3.1000,3.1300,5.9200);
@@ -5218,6 +5368,25 @@ vec3 tnIrradiance(vec3 rgb,vec3 p,float lampLevel,float wetness,float effects){
  vec3 dx=dFdx(p),dy=dFdy(p),axis=cross(dx,dy);
  vec3 n=axis*inversesqrt(max(dot(axis,axis),1.e-22));
  vec3 an=abs(n);
+  // Two close-range receivers. The last row stores local angular visibility:
+ // R lamp, G aperture, B near-field ambient. Reconstruct only at the support
+ // height; never project an outline onto the cat or the objects on the tray.
+ vec2 foot=(p.xz-vec2(-0.72914,-0.36485))/vec2(2.24,2.25);
+ vec2 tabletop=(p.xz-vec2(0.315,1.94))/vec2(1.35,1.7);
+ bool onTable=abs(p.y-(0.55500))<.027;
+ vec2 spot=onTable?tabletop:foot;
+ float dh=abs(p.y-(onTable?(0.55500):(0.90000)));
+ if(dh<.027&&n.y>.56&&all(greaterThan(spot,vec2(.0)))&&all(lessThan(spot,vec2(1.)))){
+   vec3 shade=texture2D(vxBounce,vec2((onTable?.5:0.)+spot.x*.5,.875+spot.y*.125)).rgb;
+   float coverage=(1.-smoothstep(.006,.026,dh))*smoothstep(.58,.93,n.y);
+   float warmth=clamp((rgb.r+.002)/(.008+rgb.r+rgb.b),.0,1.);
+   vec3 a=shade.r*vec3(.48,.33,.13)*lampLevel*(.18+.82*warmth);
+   vec3 b=shade.g*vec3(.15,.38,.53)*(1.-wetness*.48)*(1.-warmth*.76);
+   vec3 attenuate=(vec3(1.)-a)*(vec3(1.)-b)*(1.-.77*shade.b);
+   rgb*=mix(vec3(1.),attenuate,coverage*effects*(onTable?1.:.96));
+ }
+
+
  if(effects<=.001||any(lessThan(st,vec3(.001)))||any(greaterThan(st,vec3(.999))))return rgb;
  vec2 tile,uv; float t,r; bool rear=false;
  if(an.y>max(an.x,an.z)){
@@ -5279,6 +5448,25 @@ vec3 tnIrradiance(vec3 rgb,vec3 p,float lampLevel,float wetness,float effects){
  vec3 lightI=directionalI*vec3(.14,.37,.45)+bounceI*vec3(.61,.39,.18);
  ratio+=lightI*(.25+.75*contactI);
  fill+=vec3(.001,.011,.025)*directionalI*contactI;
+  // Eight depth-validated charts. R and B are diffuse first bounces from
+ // separately sampled sources. G is direct visibility of the finite moon.
+ if(visible>.001){
+   vec3 xr=texture2D(vxBounce,(tile+uv)/vec2(2.,4.)).rgb;
+   xr*=xr*vec3(1.,1.,1.);
+   float vis=xr.g*max(dot(n,irMoon),.0)*(1.-wetness*.87)*(1.-shadeI*.81);
+   float space=clamp(1.05-o*1.49,.12,1.);
+   float surface=smoothstep(.0008,.036,lum);
+   float lambert=space*(.38+.62*surface);
+   vec3 moonV=vec3(.012,.085,.168)*vis*0.740;
+   vec3 bounceV=xr.r*lampLevel*vec3(.040,.019,.004)+xr.b*(1.-wetness*.42)*vec3(.005,.041,.092);
+   vec3 dyeV=clamp((rgb+vec3(.03))/(.03+lum),vec3(.22),vec3(2.4));
+   vec3 reflectV=mix(vec3(.54),dyeV,.53);
+   fill+=(bounceV*lambert+moonV*(.33+.67*surface))*reflectV;
+   ratio+=vis*vec3(.14,.37,.52)+space*(xr.r*lampLevel*vec3(.22,.072,.013)+xr.b*vec3(.05,.13,.26));
+   ratio*=1.-.41*smoothstep(.067,.65,o);
+   fill*=1.-.68*smoothstep(.11,.59,o);
+ }
+
  return mix(rgb,rgb*ratio+fill,visible*body*effects);
 }
 void main(){
@@ -5517,6 +5705,95 @@ L*=1.-.142*smoothstep(.14,.37,lum)*(1.-smoothstep(.51,1.13,lum));
 
 }
 L=mix(L,irScatter(L,start,pt,keyLight,weather),0.84);
+ // Calibrate practicals to each room and let the penumbra carry the cool return.
+ {
+ vec3 dl=pt-irBulb;
+ vec3 entry=vec3(-0.14,1.76,-0.14);
+ vec3 wp=pt-entry;
+ vec3 localLamp=dl*vec3(1.,.84,1.);
+ float radius=dot(localLamp,localLamp);
+ float cone=1./(1.+radius*1.84);
+ float indoor=1.-smoothstep(.17,1.18,-pt.z);
+ float distanceAway=smoothstep(.25,7.,-pt.z);
+ float bright=dot(L,vec3(.2126,.7152,.0722));
+ float energy=keyLight*cone*0.410*(1.280);
+ float orange=smoothstep(.02,.52,(L.r-L.b)/max(.028,L.r));
+ float blue=smoothstep(.02,.68,(L.b-L.r)/max(.025,L.b));
+ float warmCore=smoothstep(.08,.69,bright)*orange;
+ float skyWindow=exp(-dot(wp.xy*wp.xy,vec2(.61,.55))-.25*abs(wp.z));
+ vec3 glazing=vec3(.14,.66,1.)*0.630*skyWindow*indoor*(1.-.58*weather);
+ float shade=1.-smoothstep(.04,.31,bright);
+ float hot=keyLight*warmCore*0.520*(.3+.7*cone);
+ // The shadow side follows the opposite wall's temperature. Keep unmixed
+ // spectral highlights on the illuminated side of glass, wood and paper.
+ L*=1.-shade*vec3(.093,.102,.069)*indoor;
+ L*=1.+energy*vec3(.64,.36,.065)*(.28+.72*orange);
+ L+=energy*vec3(.060,.020,.0025)*(.11+.89*smoothstep(.001,.172,bright));
+ L*=1.+hot*vec3(.58,.27,.12);
+ L+=glazing*vec3(.021,.017,.024)*(.12+.88*blue)*(1.380);
+ L*=1.+glazing*blue*vec3(.11,.18,.23)*(1.380);
+ // Increase separation of distant scenery without changing the lunar disc.
+ float distant=distanceAway*(1.-smoothstep(.026,.216,bright));
+ L+=vec3(.0001,.008,.015)*distant*blue*(1.230);
+ vec3 narrow=texture2D(b1,v).rgb;
+ vec3 wider=texture2D(b3,v).rgb;
+ vec3 farBloom=texture2D(b4,v).rgb;
+ float redBleed=max(0.,wider.r-wider.b*.83);
+ float blueBleed=max(0.,wider.b-wider.r*.82);
+ vec3 diffusion=vec3(.091,.027,.002)*redBleed+vec3(.001,.024,.051)*blueBleed;
+ float edge=smoothstep(.024,.20,length(narrow-wider));
+ L+=(diffusion*.41+edge*(narrow*.026+wider*.019))*(1.-smoothstep(.46,2.1,bright));
+ float behind=dot(farBloom,vec3(.21,.72,.07));
+ L*=1.+.065*clamp((bright-behind)/(.025+behind),-.54,1.66);
+ 
+ }
+
+
+{
+ float patchOfLight=exp(-length((pt-vec3(.92,.86,2.63))*vec3(1.95,1.41,.88)));
+ float windowEdge=exp(-length((pt-vec3(.88,1.45,.59))*vec3(1.44,.95,1.16)));
+ L+=vec3(.002,.019,.036)*windowEdge*(1.-weather*.51);
+ L*=1.+vec3(.10,.34,.41)*patchOfLight;
+ float ceilFade=smoothstep(2.56,2.96,pt.y);
+ L*=1.-vec3(.15,.18,.21)*ceilFade*(.5+.5*keyLight);
+ float clothGlow=exp(-abs(pt.x+1.62)*3.1-abs(pt.z-.44)*1.62);
+ L*=1.-vec3(.19,.18,.12)*clothGlow*keyLight;
+ float panel=exp(-abs(pt.y-1.55)*1.84-abs(pt.z-.24)*2.1)*smoothstep(.9,1.84,pt.x);
+ L+=vec3(.003,.01,.021)*panel;
+
+}
+ // Exterior extinction and low, broad pools of reflected skylight. Keep
+ // close leaves opaque, and preserve the brightness of emissive surfaces.
+ {
+ vec3 eyeRay=pt-start;
+ float pathLength=max(.001,length(eyeRay));
+ float outsideEye=1.-smoothstep(-2.37,.3,start.z);
+ float beyond=smoothstep(.22,1.52,-pt.z);
+ float farField=smoothstep(.47,6.45,pathLength);
+ float gardenV=1.-smoothstep(8.,18.,abs(pt.z));
+ float lateral=smoothstep(1.76,3.54,abs(pt.x))*(1.-smoothstep(.0,2.1,pt.z));
+ float nearGarden=max(beyond,lateral*outsideEye);
+ float airV=max(outsideEye*.78,nearGarden*.31);
+ float deep=1.-smoothstep(.018,.19,dot(L,vec3(.2126,.7152,.0722)));
+ float wetMix=1.-weather*.32;
+ float deltaV=clamp(.19*eyeRay.y/pathLength+.75,.0,1.);
+ vec3 skyFog=vec3(.0019,.0068,.0161)*deltaV*(0.560);
+ L+=airV*farField*skyFog*deep*(.79+.21*gardenV);
+ float grounded=1.-smoothstep(.09,.79,pt.y);
+ float soil=deep*nearGarden*grounded*gardenV;
+ float elevated=nearGarden*(1.-grounded)*gardenV;
+ float leaf=max(.0,L.g-.65*L.r);
+ float greenTone=smoothstep(.002,.026,leaf)*(1.-smoothstep(.004,.07,L.b-L.g));
+ float exposure=wetMix*(0.840);
+ L*=1.+elevated*deep*greenTone*exposure*vec3(.11,.24,.051);
+ L+=soil*vec3(.0009,.006,.008)*exposure*(.13+.87*smoothstep(.001,.036,L.g));
+  float hotWall=exp(-abs(pt.x+2.10)*1.13-abs(pt.y-1.61)*1.06-abs(pt.z-.74)*1.28);
+ L*=1.-keyLight*hotWall*vec3(.08,.123,.114);
+ float current=exp(-abs(pt.x-.84)*1.51-abs(pt.z-2.27)*1.62);
+ L+=vec3(.006,.013,.024)*current*deep*wetMix*(1.-smoothstep(1.,1.62,pt.y));
+
+ }
+
 c=max(vec3(.0),mix(c,L,strength));
  }
  vec3 film=ACESFilmicToneMapping(c);
@@ -5536,6 +5813,29 @@ film+=vec3(.011,.004,.008)*strength*smoothstep(.03,.24,l)*(1.-smoothstep(.26,1.,
  velvet+=vec3(.38,-.55,-.84)*gold*0.0320*smoothstep(.16,.71,tone);
  velvet=mix(vec3(dot(velvet,vec3(.2126,.7152,.0722))),velvet,1.0060);
  velvet*=mix(0.958,1.,smoothstep(.13,.51,tone));
+ {
+ // Hue-aware shoulder and toe at the final display transform.
+ float y=dot(velvet,vec3(.2126,.7152,.0722));
+ float density=1.-smoothstep(.015,.39,y);
+ float warm=smoothstep(.025,.39,velvet.r-velvet.b);
+ float blue=smoothstep(.032,.42,velvet.b-velvet.r);
+ float glow=smoothstep(.23,.71,y);
+ float shoulder=smoothstep(.63,.98,y);
+ float mid=smoothstep(.032,.26,y)*(1.-smoothstep(.41,.89,y));
+ vec3 stock=velvet;
+ float lightFall=smoothstep(.135,.62,y)*(1.-smoothstep(.66,.97,y));
+ stock*=1.-lightFall*(0.210*warm+0.081*blue)*.36-0.038*mid;
+ stock*=1.-density*vec3(.143,.126,.112);
+ stock+=vec3(.0014,.0032,.0061)*density;
+ stock*=1.+warm*vec3(.045,.018,-.028)*mid;
+ stock*=1.+blue*vec3(-.073,.033,.039)*mid;
+ stock+=warm*glow*vec3(.032,.014,-.028)*(1.-shoulder);
+ stock+=blue*glow*vec3(.002,.014,.013)*(1.-shoulder);
+ vec3 over=max(stock-.81,vec3(0.));
+ stock=min(stock,vec3(.81))+over/(1.+3.*over);
+ velvet=clamp(stock,vec3(0.),vec3(1.));
+ }
+
 gl_FragColor.rgb=mix(val,velvet,strength);
  }
  }`.replace("varying_unused","")),u=new Se,y=[],M=[];for(let b=0;b<1180;b++){let T=b<205,C=b>1110;y.push(T?-2.08+(i()-.5)*1.58:i()*5.6-2.8,i()*2.9,C?-i()*2.3-.24:T?.16+i()*1.64:i()*4.86+.04),M.push(i()*6.28,i(),C?1:0)}u.setAttribute("position",new re(y,3)),u.setAttribute("seed",new re(M,3));let S=new Jr(u,new bn({uniforms:g,depthWrite:!1,transparent:!0,blending:Po,vertexShader:`
@@ -5558,7 +5858,7 @@ gl_FragColor.rgb=mix(val,velvet,strength);
  gl_Position=projectionMatrix*mv;
  gl_PointSize=clamp((2.4+k*8.9+blink*6.)*resolution.y/810.*3.55/max(.7,z),1.5,26.);
  }`,fragmentShader:`varying vec3 tint;
- void main(){vec2 p=gl_PointCoord*2.-1.;float d=dot(p,p);float a=exp(-d*19.)+.122*exp(-d*4.);gl_FragColor=vec4(tint,a);}`}));S.frustumCulled=!1,S.renderOrder=5,t.add(S);function w(b,T){f.material=b,n.setRenderTarget(T),n.render(l,d)}function A(b,T,C,E=!1){g.source.value=b.texture,g.delta.value.set(C?1.12/T.width:0,C?0:1.12/T.height),g.stepMode.value=+E,w(v,T)}let x=0,_=0;return function(T,C,E,L,I,R){let P=n.domElement.width,F=n.domElement.height;if(P!==x||F!==_){x=P,_=F;let z=n.getContext(),V=U=>Array.from(z.getInternalformatParameter(z.RENDERBUFFER,U,z.SAMPLES)||[]),N=V(s?z.RGBA16F:z.RGBA8),G=V(z.DEPTH_COMPONENT24),O=matchMedia("(pointer:coarse)").matches?52e5:116e5;r.samples=[4,2].find(U=>U*P*F<=O&&N.includes(U)&&G.includes(U))||0,r.setSize(P,F),g.resolution.value.set(P,F),c.forEach((U,B)=>U.forEach(q=>q.setSize(Math.max(1,P>>B+1),Math.max(1,F>>B+1))))}if(g.lamp.value=C,g.time.value=T,g.rain.value=E,g.pet.value=L,g.strength.value=I,S.visible=!R&&I>0,R||I===0){n.setRenderTarget(null),n.render(t,e);return}n.setRenderTarget(r),n.render(t,e);let D=r;for(let[z,V]of c)A(D,V,!0,D===r),A(V,z,!1),D=z;w(p,null)}}var Tn=new Ji,gu=new ct,r4=new qt,a4=new qt,c4=new qt,xu=class{constructor(t){this.geometry=t.geometry,this.randomFunction=Math.random,this.indexAttribute=this.geometry.index,this.positionAttribute=this.geometry.getAttribute("position"),this.normalAttribute=this.geometry.getAttribute("normal"),this.colorAttribute=this.geometry.getAttribute("color"),this.uvAttribute=this.geometry.getAttribute("uv"),this.weightAttribute=null,this.distribution=null}setWeightAttribute(t){return this.weightAttribute=t?this.geometry.getAttribute(t):null,this}build(){let t=this.indexAttribute,e=this.positionAttribute,i=this.weightAttribute,s=t?t.count/3:e.count/3,o=new Float32Array(s);for(let c=0;c<s;c++){let l=1,d=3*c,f=3*c+1,h=3*c+2;t&&(d=t.getX(d),f=t.getX(f),h=t.getX(h)),i&&(l=i.getX(d)+i.getX(f)+i.getX(h)),Tn.a.fromBufferAttribute(e,d),Tn.b.fromBufferAttribute(e,f),Tn.c.fromBufferAttribute(e,h),l*=Tn.getArea(),o[c]=l}let r=new Float32Array(s),a=0;for(let c=0;c<s;c++)a+=o[c],r[c]=a;return this.distribution=r,this}setRandomGenerator(t){return this.randomFunction=t,this}sample(t,e,i,s){let o=this._sampleFaceIndex();return this._sampleFace(o,t,e,i,s)}_sampleFaceIndex(){let t=this.distribution[this.distribution.length-1];return this._binarySearch(this.randomFunction()*t)}_binarySearch(t){let e=this.distribution,i=0,s=e.length-1,o=-1;for(;i<=s;){let r=Math.ceil((i+s)/2);if(r===0||e[r-1]<=t&&e[r]>t){o=r;break}else t<e[r]?s=r-1:i=r+1}return o}_sampleFace(t,e,i,s,o){let r=this.randomFunction(),a=this.randomFunction();r+a>1&&(r=1-r,a=1-a);let c=this.indexAttribute,l=t*3,d=t*3+1,f=t*3+2;return c&&(l=c.getX(l),d=c.getX(d),f=c.getX(f)),Tn.a.fromBufferAttribute(this.positionAttribute,l),Tn.b.fromBufferAttribute(this.positionAttribute,d),Tn.c.fromBufferAttribute(this.positionAttribute,f),e.set(0,0,0).addScaledVector(Tn.a,r).addScaledVector(Tn.b,a).addScaledVector(Tn.c,1-(r+a)),i!==void 0&&(this.normalAttribute!==void 0?(Tn.a.fromBufferAttribute(this.normalAttribute,l),Tn.b.fromBufferAttribute(this.normalAttribute,d),Tn.c.fromBufferAttribute(this.normalAttribute,f),i.set(0,0,0).addScaledVector(Tn.a,r).addScaledVector(Tn.b,a).addScaledVector(Tn.c,1-(r+a)).normalize()):Tn.getNormal(i)),s!==void 0&&this.colorAttribute!==void 0&&(Tn.a.fromBufferAttribute(this.colorAttribute,l),Tn.b.fromBufferAttribute(this.colorAttribute,d),Tn.c.fromBufferAttribute(this.colorAttribute,f),gu.set(0,0,0).addScaledVector(Tn.a,r).addScaledVector(Tn.b,a).addScaledVector(Tn.c,1-(r+a)),s.r=gu.x,s.g=gu.y,s.b=gu.z),o!==void 0&&this.uvAttribute!==void 0&&(r4.fromBufferAttribute(this.uvAttribute,l),a4.fromBufferAttribute(this.uvAttribute,d),c4.fromBufferAttribute(this.uvAttribute,f),o.set(0,0).addScaledVector(r4,r).addScaledVector(a4,a).addScaledVector(c4,1-(r+a))),this}};function l4(n,t,e,i){let s=n.getObjectByProperty("isMesh",!0),o={value:0},r={value:new ct().copy(t.position).normalize()},a={value:new ct().copy(e.position).normalize()},c=s.material;c.onBeforeCompile=x=>{Object.assign(x.uniforms,{mode:o,moon:r,sun:a,lamp:i}),x.fragmentShader=`uniform float mode,lamp;uniform vec3 moon,sun;
+ void main(){vec2 p=gl_PointCoord*2.-1.;float d=dot(p,p);float a=exp(-d*19.)+.122*exp(-d*4.);gl_FragColor=vec4(tint,a);}`}));S.frustumCulled=!1,S.renderOrder=5,t.add(S);function w(b,T){f.material=b,n.setRenderTarget(T),n.render(l,d)}function A(b,T,C,E=!1){g.source.value=b.texture,g.delta.value.set(C?1.12/T.width:0,C?0:1.12/T.height),g.stepMode.value=+E,w(v,T)}let x=0,_=0;return function(T,C,E,L,I,R){let P=n.domElement.width,F=n.domElement.height;if(P!==x||F!==_){x=P,_=F;let z=n.getContext(),V=U=>Array.from(z.getInternalformatParameter(z.RENDERBUFFER,U,z.SAMPLES)||[]),N=V(s?z.RGBA16F:z.RGBA8),G=V(z.DEPTH_COMPONENT24),O=matchMedia("(pointer:coarse)").matches?52e5:116e5;r.samples=[4,2].find(U=>U*P*F<=O&&N.includes(U)&&G.includes(U))||0,r.setSize(P,F),g.resolution.value.set(P,F),c.forEach((U,B)=>U.forEach(q=>q.setSize(Math.max(1,P>>B+1),Math.max(1,F>>B+1))))}if(g.lamp.value=C,g.time.value=T,g.rain.value=E,g.pet.value=L,g.strength.value=I,S.visible=!R&&I>0,R||I===0){n.setRenderTarget(null),n.render(t,e);return}n.setRenderTarget(r),n.render(t,e);let D=r;for(let[z,V]of c)A(D,V,!0,D===r),A(V,z,!1),D=z;window.vxResolve(r,e,p,w,"base",false);w(p,null)}}var Tn=new Ji,gu=new ct,r4=new qt,a4=new qt,c4=new qt,xu=class{constructor(t){this.geometry=t.geometry,this.randomFunction=Math.random,this.indexAttribute=this.geometry.index,this.positionAttribute=this.geometry.getAttribute("position"),this.normalAttribute=this.geometry.getAttribute("normal"),this.colorAttribute=this.geometry.getAttribute("color"),this.uvAttribute=this.geometry.getAttribute("uv"),this.weightAttribute=null,this.distribution=null}setWeightAttribute(t){return this.weightAttribute=t?this.geometry.getAttribute(t):null,this}build(){let t=this.indexAttribute,e=this.positionAttribute,i=this.weightAttribute,s=t?t.count/3:e.count/3,o=new Float32Array(s);for(let c=0;c<s;c++){let l=1,d=3*c,f=3*c+1,h=3*c+2;t&&(d=t.getX(d),f=t.getX(f),h=t.getX(h)),i&&(l=i.getX(d)+i.getX(f)+i.getX(h)),Tn.a.fromBufferAttribute(e,d),Tn.b.fromBufferAttribute(e,f),Tn.c.fromBufferAttribute(e,h),l*=Tn.getArea(),o[c]=l}let r=new Float32Array(s),a=0;for(let c=0;c<s;c++)a+=o[c],r[c]=a;return this.distribution=r,this}setRandomGenerator(t){return this.randomFunction=t,this}sample(t,e,i,s){let o=this._sampleFaceIndex();return this._sampleFace(o,t,e,i,s)}_sampleFaceIndex(){let t=this.distribution[this.distribution.length-1];return this._binarySearch(this.randomFunction()*t)}_binarySearch(t){let e=this.distribution,i=0,s=e.length-1,o=-1;for(;i<=s;){let r=Math.ceil((i+s)/2);if(r===0||e[r-1]<=t&&e[r]>t){o=r;break}else t<e[r]?s=r-1:i=r+1}return o}_sampleFace(t,e,i,s,o){let r=this.randomFunction(),a=this.randomFunction();r+a>1&&(r=1-r,a=1-a);let c=this.indexAttribute,l=t*3,d=t*3+1,f=t*3+2;return c&&(l=c.getX(l),d=c.getX(d),f=c.getX(f)),Tn.a.fromBufferAttribute(this.positionAttribute,l),Tn.b.fromBufferAttribute(this.positionAttribute,d),Tn.c.fromBufferAttribute(this.positionAttribute,f),e.set(0,0,0).addScaledVector(Tn.a,r).addScaledVector(Tn.b,a).addScaledVector(Tn.c,1-(r+a)),i!==void 0&&(this.normalAttribute!==void 0?(Tn.a.fromBufferAttribute(this.normalAttribute,l),Tn.b.fromBufferAttribute(this.normalAttribute,d),Tn.c.fromBufferAttribute(this.normalAttribute,f),i.set(0,0,0).addScaledVector(Tn.a,r).addScaledVector(Tn.b,a).addScaledVector(Tn.c,1-(r+a)).normalize()):Tn.getNormal(i)),s!==void 0&&this.colorAttribute!==void 0&&(Tn.a.fromBufferAttribute(this.colorAttribute,l),Tn.b.fromBufferAttribute(this.colorAttribute,d),Tn.c.fromBufferAttribute(this.colorAttribute,f),gu.set(0,0,0).addScaledVector(Tn.a,r).addScaledVector(Tn.b,a).addScaledVector(Tn.c,1-(r+a)),s.r=gu.x,s.g=gu.y,s.b=gu.z),o!==void 0&&this.uvAttribute!==void 0&&(r4.fromBufferAttribute(this.uvAttribute,l),a4.fromBufferAttribute(this.uvAttribute,d),c4.fromBufferAttribute(this.uvAttribute,f),o.set(0,0).addScaledVector(r4,r).addScaledVector(a4,a).addScaledVector(c4,1-(r+a))),this}};function l4(n,t,e,i){let s=n.getObjectByProperty("isMesh",!0),o={value:0},r={value:new ct().copy(t.position).normalize()},a={value:new ct().copy(e.position).normalize()},c=s.material;c.onBeforeCompile=x=>{Object.assign(x.uniforms,{mode:o,moon:r,sun:a,lamp:i}),x.fragmentShader=`uniform float mode,lamp;uniform vec3 moon,sun;
 `+x.fragmentShader.replace("#include <opaque_fragment>",`
  // The sill and pale walls return a diffuse blue fill. The yellow
  // contribution is restricted to fibres actually facing the shade.
@@ -5655,7 +5955,8 @@ attribute vec3 eye;varying vec3 vEye;
  float aa=clamp(fwidth(lineY)*.63,.0005,.003);
  float crease=(1.-smoothstep(.0012-aa,.0018+aa,abs(lineY)))*(1.-smoothstep(.012,.023,abs(vEye.x)));
  diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.58,.55,.53),vec3(.037,.026,.032),crease),lidMask*smoothstep(.12,1.,ears.z));
- `)};let I=0,R=20,P=0,F=0,D=0,z=1,V=0,N=0,G=(X,Z,it)=>{let ot=Math.max(0,Math.min(1,(X-Z)/(it-Z)));return ot*ot*ot*(10+ot*(6*ot-15))},O=(X,Z,it,ot,Q)=>G(X,Z,it)*(1-G(X,ot,Q)),U=(X,Z)=>O(X,Z,Z+.135,Z+.16,Z+.44)-.19*O(X,Z+.32,Z+.49,Z+.52,Z+.76);function B(X,Z,it=0,ot=0,Q=!1,J=1){u.value=J,Z=Math.max(0,Math.min(.13,Z));let rt=(Yt,ft,zt)=>Yt+(ft-Yt)*-Math.expm1(-Z*zt);F=rt(F,Q?1:0,6),D=rt(D,Math.min(1,Number(ot)||0),1.6),Q||(I+=Z),it>.83&&(P<.83||it>P+.003)&&(R>3.7&&(R=0,z*=-1),V=0),P=it,V+=Z,R+=Z,V<.22&&R>1.18&&R<2.1&&(R=1.18);let k=R,j=I%28,nt=1-F,st=nt*(1-D),lt=O(j,.91,2.24,3.8,5.62),dt=O(j,9.3,10.22,12.4,14.18),ut=O(j,16.3,18.3,20,22.64),Pt=O(j,23.42,24.76,25.55,27.75),at=I%8.4,Mt=(O(at,0,1.56,1.61,4.07)+.86*O(at,4.08,5.53,5.6,8.4)-.42)*nt*(1-.28*D),Ut=O(k,.04,.64,1.93,3.65),St=O(k,.26,1.12,1.46,2.74),Wt=O(k,0,.24,.25,.62),Ht=O(k,1.38,1.94,2.1,3.2),Xt=nt*(1-.35*D);N=rt(N,Ut,7);let tt=st*(1-.96*Ut),Y=z*Xt,mt=(r?-.03:.014)+tt*(-.063*lt+.038*dt+.126*ut-.04*Pt),Lt=-.075+tt*(-.234*lt+.285*dt-.074*ut+.091*Pt),_t=tt*(.032*lt-.094*dt+.048*ut);mt+=Xt*(.048*Wt-.161*Ut+.058*Ht)+.135*D-.012*Mt,Lt+=Y*(.157*St-.04*Ht),_t+=Y*(.189*St+.05*Ut-.061*Ht),y.value.set(mt,Lt,_t,Xt*(.01*Ut-.005*Wt)-.015*D),w.value.set(-.024*tt*lt-.031*Xt*Ut,.042*Y*N,-.009*Y*St,.015*Xt*N);let jt=Math.max(O(j,3.2,3.36,3.54,3.98),O(j,7.56,7.72,7.79,8.07),O(j,13,13.2,13.49,14.07),O(j,17.82,18.32,19.97,21.1),O(j,25.4,25.57,25.74,26.24)),Kt=Math.max(jt*st,D,O(k,.055,.34,1.93,2.96));S.value.set(tt*(.144*U(j,.56)+.1*U(j,15.2))+Xt*(.113*U(k,.08)+.058*Ut),tt*(.142*U(j,8.94)+.108*U(j,22.2))+Xt*(.095*U(k,.35)+.051*Ut),.06+.94*Kt,0);let Dt=tt*(O(j,1.71,3.42,3.53,5.86)-.73*O(j,11.01,12.91,13.3,15.29)+.5*O(j,22.3,23.88,24.2,26.43)),Ft=Xt*(O(k,.42,1.59,1.66,3.19)-.35*O(k,2.44,3.13,3.2,4.05));M.value.set(Mt,(o||r?.03:.079)*(Dt+Ft),(.108*Dt+.203*Ft)*(o?.42:r?.56:1),.012*Math.abs(Ft)+.004*Math.abs(Dt))}B(0,0);let q=new Cn,H=new e;function W(X,Z,it){for(let[ot,Q,J,rt]of[[-.26,.63,.17,.159],[-.148,.399,.036,.196],[.035,.373,.002,.164],[.13,.205,-.015,.212],[.458,.071,.15,.077]])if(q.center.set(ot,Q,J).applyMatrix4(p.matrixWorld),q.radius=rt*a*i.scale.x+Math.min(.046,10*Z*X.origin.distanceTo(q.center)),X.intersectSphere(q,H)&&H.distanceTo(X.origin)<it)return H.clone()}return{group:i,update:B,touch:W}}function f4(n){let i=new Uint8Array(262144),s=new Float32Array(256*256),o=681099,r=()=>(o=Math.imul(o,1664525)+1013904223>>>0)/4294967296;function a(v,p){let u=Float32Array.from({length:v*p},r);return(y,M)=>{y=y*v/256+v*2,M=M*p/256+p*2;let S=Math.floor(y),w=Math.floor(M),A=y-S,x=M-w;A=A*A*(3-2*A),x=x*x*(3-2*x);let _=(b,T)=>u[b%v+v*(T%p)];return(1-x)*(_(S,w)*(1-A)+_(S+1,w)*A)+x*(_(S,w+1)*(1-A)+_(S+1,w+1)*A)}}let c=a(6,4),l=a(27,8),d=a(83,27),f=a(17,19),h=a(46,8);for(let v=0;v<256;v++)for(let p=0;p<256;p++){let u=v*256+p,y=p+13*c(p,v)+2*f(p,v),M=v+5*c(p,v),S=l(y,M),w=Math.exp(-Math.abs(S-.52)*24),A=Math.pow(h(y,M),4),x=.39+.24*S-.33*w-.21*A+.22*d(y,v)+.12*f(p,v)+.064*r();s[u]=x,i[u*4+2]=Math.min(250,239-x*72+f(p,v)*28),i[u*4+3]=Math.min(255,24+x*287)}let g=(v,p)=>s[(v&255)+256*(p&255)];for(let v=0;v<256;v++)for(let p=0;p<256;p++){let u=(v*256+p)*4;i[u]=Math.max(1,Math.min(255,128+(g(p-1,v)-g(p+1,v))*167)),i[u+1]=Math.max(1,Math.min(255,128+(g(p,v-1)-g(p,v+1))*137))}let m=new n.DataTexture(i,256,256);return m.wrapS=m.wrapT=n.RepeatWrapping,m.generateMipmaps=!0,m.minFilter=n.LinearMipmapLinearFilter,m.magFilter=n.LinearFilter,m.needsUpdate=!0,m}function u4(n,t,e,i,s,o,r){n.save(),n.translate(t,e),n.rotate(o),n.beginPath(),n.moveTo(-s,0),n.bezierCurveTo(-.45*s,-1.34*i,.27*s,-1.09*i,s,-.14*i),n.bezierCurveTo(.45*s,.68*i,-.24*s,1.52*i,-s,0),n.closePath();let a=l=>{let d=Math.min(248,r*l)|0;return"rgb("+d+","+d+","+d+")"},c=n.createLinearGradient(0,-i,0,i);for(let[l,d]of[[0,.89],[.44,1.04],[.52,.88],[1,1]])c.addColorStop(l,a(d));n.fillStyle=c,n.fill(),n.clip(),n.lineWidth=.57,n.strokeStyle=a(1.34),n.beginPath(),n.moveTo(-s,0),n.quadraticCurveTo(0,.14*i,s,-.14*i);for(let l=-2;l<3;l++)for(let d of[-1,1]){let f=s*(l*.25-.08);n.moveTo(f,0),n.quadraticCurveTo(f+.23*s,d*.32*i,f+.36*s,d*i)}n.stroke(),n.restore()}function F6(n){return()=>{let t=n=n+1831565813|0;return t=Math.imul(t^t>>>15,t|1),t^=t+Math.imul(t^t>>>7,t|61),((t^t>>>14)>>>0)/4294967296}}var p4=.42;function D6({albedo:n,orm:t,height:e,n:i},s,o,r,a){let c=i/2,l=2*p4;for(let d=0;d<c;d++)for(let f=d*i+c;f<(d+1)*i;f++)n[f*4+3]=0,e[f]=0;return function(f,h,g,m,v=!1,p=0){let u=Math.hypot(g,m);if(!u)return;let y=v?Math.max(.6/c,o*.018):u*(p?.5:s),M=v?.68:.78+.36*r(),S=b=>Math.floor((.5+b/l)*c),w=Math.max(1,S(f+Math.min(0,g)-y)),A=Math.min(c-2,S(f+Math.max(0,g)+y)),x=Math.max(a&&v?0:1,Math.floor((h-y)*c)),_=Math.min(c-2,Math.ceil((h+m+y)*c));for(let b=x;b<=_;b++){let T=(b+.5)/c-h;for(let C=w;C<=A;C++){let E=((C+.5)/c-.5)*l-f,L=(E*g+T*m)/(u*u),I=.5+(E*m-T*g)/(2*u*y);if(L<0||L>=1||I<0||I>=1||v&&a&&y*(1-.46*L)>.6/c&&Math.abs(I-.5)>.5-.23*L)continue;let R=(Math.floor(L*c)+(p>>1)*c)*i+Math.floor(I*c)+p%2*c,P=v?255:n[4*R+3];if(!P)continue;let F=b*i+c+C;for(let D=0;D<3;D++)n[4*F+D]=(v&&a?a[D]:n[4*R+D])*M,t[4*F+D]=v&&a?[230,190,0][D]:t[4*R+D];n[4*F+3]=P,e[F]=v?.04:e[R]*o}}}}function m4(n,t,e,i){let s=F6(n.seed+73129),o=!1,r=t.branchlet||t.spruce||t.pine,a=r?.42:Math.min(.65,(t.width??.36)*(o?1.55:1)),c=n.cardLeaves,l=Math.min(.36,(o||r?1.43:.93)/Math.sqrt(c))*(a<.18?1.12:1),d=[1,3,5].map(p=>parseInt(n.youngBark.slice(p,p+2),16)),f=D6(e,a,l,s,d),h=.98-l,g=(s()-.5)*.12,m=Math.min(10,Math.ceil((c-1)/(o?2:3))),v=[];f(0,0,g,h,!0);for(let p=0;p<m;p++){let u=p%2?1:-1,y=.1+.78*(p+s()*.5)/m,M=g*y,S=h*y,w=u*(.21-.13*y)*(.78+s()*.28)*(o||r?.75:1),A=Math.min(.18,(h-S)*.76);f(M,S,w,A,!0);let x=Math.ceil((c-1-p)/m);for(let _=0;_<x;_++){let b=(_+1)/x,T=u*((_%2?.06:.91)+.52*(s()-.5)),C=M+w*b,E=S+A*b,L=Math.min(l*(.78+s()*.3),.98-E,(p4-Math.abs(C)-.01)/Math.hypot(Math.sin(T),a));v.push([C,E,L*Math.sin(T),L*Math.cos(T)])}}for(let[p,u,y,M]of v)f(p,u,y*.19,M*.19,!0);for(let p of v)f(...p);if(f(g,h,-g,l),i){let p=n.organ!=="native"?n.organDensity:n.season?.45*Math.max(n.season.flowerOpen,n.season.seedFrac):t.bloom??.14,u=n.organ==="native"?.7:Math.min(1,n.organSize*.7);for(let[y,M,S,w]of v)s()<p&&f(y,M,S*u,w*u,!1,2+(s()<.5?0:1))}}function g4({vec:n,shader:t,texture:e,add:i,finish:s,low:o,kind:r}){let{sin:a,cos:c}=Math,l=r==="room",d=r==="jp",f=l?[.017,.166,-.986]:d?[-.162,.188,-.969]:[-.182,.106,-.977],h=[],g=[],m=[],v=[],p=[],u=n(...f).normalize();function y(b,T,C,E,L,I=!1){let R=T.clone().sub(b).normalize(),P=n(-a(C),0,c(C)),F=b.distanceTo(T)+E*1.14;for(let D=0;D<(o||!I&&b.z<-4.3||!I&&b.x>3.5||b.x<-4.85?1:2);D++){let z=P.clone().applyAxisAngle(R,C*13.4+D*1.57),V=z.clone().cross(R),N=v.length/24%4,G=h.length/3;for(let O=0;O<=2;O++)for(let U=-1;U<=1;U++){let B=O/2,q=b.clone().addScaledVector(R,F*B).addScaledVector(z,F*U*.42).addScaledVector(V,-F*U*U*.11);q.y+=.043*O*(2-O)-.037*B*B,I&&(q.x=Math.min(-2.13,q.x)),h.push(...q.toArray()),g.push((N%2+.5+.49*U)/2,((N>>1)+.012+.976*B)/2),p.push(z.dot(u),R.dot(u)),m.push(B,3*b.x+1.6*b.z+b.y,L*(1+.17*z.y),U);let H=G+3*O+U+1;U>-1&&O>0&&v.push(H-4,H-3,H,H-4,H,H-1)}}}function M(b){let T=e(512,512,R=>{let D=new Uint8ClampedArray(1048576),z=new Float32Array(512*512),V=new Uint8Array(512*512*4);for(let N=0;N<256;N++)for(let G=0;G<256;G++){let O=N/256,U=G/256*2-1,B=Math.pow(Math.max(0,Math.sin(Math.PI*(O-.085)/.91)),.68)*(1.26-.6*O);if(O<.085||O>.995||Math.abs(U)>B)continue;let q=Math.abs(U),H=O*7.9-q*1.16-q*q*.47+.06*Math.sin(16*O),W=.61+.27*O+.07*U+.264*Math.exp(-q*59)+.08*(q/B)**5+.137*Math.exp(-Math.abs(H-Math.round(H))*24)*(1-q*.69)+.042*Math.cos(6.28*H);D.set([68*W,190*W,164*W,255],4*(N*512+G))}if(b){R.drawImage(b.image,0,0,256,256);let N=R.getImageData(0,0,256,256).data;for(let G=0;G<65536;G++){let O=(Math.floor(G/256)*512+G%256)*4,U=((255-Math.floor(G/256))*256+G%256)*4;D[O+1]=N[U],D[O+3]=N[U+3]}}for(let N=0;N<4;N++){m4({seed:734+N*23,cardLeaves:(d?8:l?10:11)+N*2,youngBark:"#364545"},{width:d?.455:l?.285:.33},{n:512,albedo:D,height:z,orm:V},!1);let G=R.createImageData(256,256);for(let B=0;B<256;B++)G.data.set(D.subarray((B*512+256)*4,(B*512+512)*4),(255-B)*256*4);let O=G.data,U=(B,q)=>B<0||B>=256||q<0||q>=256?0:O[(q*256+B)*4+3]/255;for(let B=0;B<256;B++)for(let q=0;q<256;q++){let H=4*(B*256+q);if(!O[H+3])continue;let W=0,X=0;for(let Z=1;Z<=5;Z++)W+=U(q-Z,B)-U(q+Z,B),X+=U(q,B+Z)-U(q,B-Z);O[H]=128+25*W,O[H+2]=128+25*X}R.putImageData(G,N%2*256,(1-(N>>1))*256)}}),C=new Se;for(let[R,P,F]of[["position",h,3],["uv",g,2],["twig",m,4],["sunUV",p,2]])C.setAttribute(R,new re(P,F));C.setIndex(v),C.computeVertexNormals();let I=t(`
+ float vxWet=lidMask*(1.-smoothstep(.067,.81,ears.z))*(1.-smoothstep(.19,.62,dot(diffuseColor.rgb,vec3(.23,.66,.11))));
+ `).replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.24,vxWet);").replace("#include <opaque_fragment>"," // The curved eye follows the animated head. Use the existing lid coordinates\n // and the camera direction. Highlights disappear under the closed lids.\n if(vxWet>.001){\n   vec3 vxGaze=normalize(vViewPosition);\n   vec3 vxSight=inverseTransformDirection(vxGaze,viewMatrix);\n   vec2 vxPoint=vec2(vEye.x,vEye.y+.0018);\n   vec2 vxLightOffset=vec2(.0031,.0034)+.003*vec2(vxSight.x,vxSight.y);\n   vec2 vxSpot=(vxPoint-vxLightOffset)/vec2(.00142,.00114);\n   float vxArc=exp(-dot(vxSpot,vxSpot));\n   float vxEdge=pow(1.-clamp(dot(normal,vxGaze),0.,1.),3.);\n   vec3 vxReturn=vec3(.042,.101,.142)*(.14+.72*vxEdge);\n   outgoingLight+=vxWet*(vxReturn+vec3(.236,.326,.398)*vxArc*(.46+.54*1.));\n }\n\n #include <opaque_fragment>")};let I=0,R=20,P=0,F=0,D=0,z=1,V=0,N=0,G=(X,Z,it)=>{let ot=Math.max(0,Math.min(1,(X-Z)/(it-Z)));return ot*ot*ot*(10+ot*(6*ot-15))},O=(X,Z,it,ot,Q)=>G(X,Z,it)*(1-G(X,ot,Q)),U=(X,Z)=>O(X,Z,Z+.135,Z+.16,Z+.44)-.19*O(X,Z+.32,Z+.49,Z+.52,Z+.76);function B(X,Z,it=0,ot=0,Q=!1,J=1){u.value=J,Z=Math.max(0,Math.min(.13,Z));let rt=(Yt,ft,zt)=>Yt+(ft-Yt)*-Math.expm1(-Z*zt);F=rt(F,Q?1:0,6),D=rt(D,Math.min(1,Number(ot)||0),1.6),Q||(I+=Z),it>.83&&(P<.83||it>P+.003)&&(R>3.7&&(R=0,z*=-1),V=0),P=it,V+=Z,R+=Z,V<.22&&R>1.18&&R<2.1&&(R=1.18);let k=R,j=I%28,nt=1-F,st=nt*(1-D),lt=O(j,.91,2.24,3.8,5.62),dt=O(j,9.3,10.22,12.4,14.18),ut=O(j,16.3,18.3,20,22.64),Pt=O(j,23.42,24.76,25.55,27.75),at=I%8.4,Mt=(O(at,0,1.56,1.61,4.07)+.86*O(at,4.08,5.53,5.6,8.4)-.42)*nt*(1-.28*D),Ut=O(k,.04,.64,1.93,3.65),St=O(k,.26,1.12,1.46,2.74),Wt=O(k,0,.24,.25,.62),Ht=O(k,1.38,1.94,2.1,3.2),Xt=nt*(1-.35*D);N=rt(N,Ut,7);let tt=st*(1-.96*Ut),Y=z*Xt,mt=(r?-.03:.014)+tt*(-.063*lt+.038*dt+.126*ut-.04*Pt),Lt=-.075+tt*(-.234*lt+.285*dt-.074*ut+.091*Pt),_t=tt*(.032*lt-.094*dt+.048*ut);mt+=Xt*(.048*Wt-.161*Ut+.058*Ht)+.135*D-.012*Mt,Lt+=Y*(.157*St-.04*Ht),_t+=Y*(.189*St+.05*Ut-.061*Ht),y.value.set(mt,Lt,_t,Xt*(.01*Ut-.005*Wt)-.015*D),w.value.set(-.024*tt*lt-.031*Xt*Ut,.042*Y*N,-.009*Y*St,.015*Xt*N);let jt=Math.max(O(j,3.2,3.36,3.54,3.98),O(j,7.56,7.72,7.79,8.07),O(j,13,13.2,13.49,14.07),O(j,17.82,18.32,19.97,21.1),O(j,25.4,25.57,25.74,26.24)),Kt=Math.max(jt*st,D,O(k,.055,.34,1.93,2.96));S.value.set(tt*(.144*U(j,.56)+.1*U(j,15.2))+Xt*(.113*U(k,.08)+.058*Ut),tt*(.142*U(j,8.94)+.108*U(j,22.2))+Xt*(.095*U(k,.35)+.051*Ut),.06+.94*Kt,0);let Dt=tt*(O(j,1.71,3.42,3.53,5.86)-.73*O(j,11.01,12.91,13.3,15.29)+.5*O(j,22.3,23.88,24.2,26.43)),Ft=Xt*(O(k,.42,1.59,1.66,3.19)-.35*O(k,2.44,3.13,3.2,4.05));M.value.set(Mt,(o||r?.03:.079)*(Dt+Ft),(.108*Dt+.203*Ft)*(o?.42:r?.56:1),.012*Math.abs(Ft)+.004*Math.abs(Dt))}B(0,0);let q=new Cn,H=new e;function W(X,Z,it){for(let[ot,Q,J,rt]of[[-.26,.63,.17,.159],[-.148,.399,.036,.196],[.035,.373,.002,.164],[.13,.205,-.015,.212],[.458,.071,.15,.077]])if(q.center.set(ot,Q,J).applyMatrix4(p.matrixWorld),q.radius=rt*a*i.scale.x+Math.min(.046,10*Z*X.origin.distanceTo(q.center)),X.intersectSphere(q,H)&&H.distanceTo(X.origin)<it)return H.clone()}return{group:i,update:B,touch:W}}function f4(n){let i=new Uint8Array(262144),s=new Float32Array(256*256),o=681099,r=()=>(o=Math.imul(o,1664525)+1013904223>>>0)/4294967296;function a(v,p){let u=Float32Array.from({length:v*p},r);return(y,M)=>{y=y*v/256+v*2,M=M*p/256+p*2;let S=Math.floor(y),w=Math.floor(M),A=y-S,x=M-w;A=A*A*(3-2*A),x=x*x*(3-2*x);let _=(b,T)=>u[b%v+v*(T%p)];return(1-x)*(_(S,w)*(1-A)+_(S+1,w)*A)+x*(_(S,w+1)*(1-A)+_(S+1,w+1)*A)}}let c=a(6,4),l=a(27,8),d=a(83,27),f=a(17,19),h=a(46,8);for(let v=0;v<256;v++)for(let p=0;p<256;p++){let u=v*256+p,y=p+13*c(p,v)+2*f(p,v),M=v+5*c(p,v),S=l(y,M),w=Math.exp(-Math.abs(S-.52)*24),A=Math.pow(h(y,M),4),x=.39+.24*S-.33*w-.21*A+.22*d(y,v)+.12*f(p,v)+.064*r();s[u]=x,i[u*4+2]=Math.min(250,239-x*72+f(p,v)*28),i[u*4+3]=Math.min(255,24+x*287)}let g=(v,p)=>s[(v&255)+256*(p&255)];for(let v=0;v<256;v++)for(let p=0;p<256;p++){let u=(v*256+p)*4;i[u]=Math.max(1,Math.min(255,128+(g(p-1,v)-g(p+1,v))*167)),i[u+1]=Math.max(1,Math.min(255,128+(g(p,v-1)-g(p,v+1))*137))}let m=new n.DataTexture(i,256,256);return m.wrapS=m.wrapT=n.RepeatWrapping,m.generateMipmaps=!0,m.minFilter=n.LinearMipmapLinearFilter,m.magFilter=n.LinearFilter,m.needsUpdate=!0,m}function u4(n,t,e,i,s,o,r){n.save(),n.translate(t,e),n.rotate(o),n.beginPath(),n.moveTo(-s,0),n.bezierCurveTo(-.45*s,-1.34*i,.27*s,-1.09*i,s,-.14*i),n.bezierCurveTo(.45*s,.68*i,-.24*s,1.52*i,-s,0),n.closePath();let a=l=>{let d=Math.min(248,r*l)|0;return"rgb("+d+","+d+","+d+")"},c=n.createLinearGradient(0,-i,0,i);for(let[l,d]of[[0,.89],[.44,1.04],[.52,.88],[1,1]])c.addColorStop(l,a(d));n.fillStyle=c,n.fill(),n.clip(),n.lineWidth=.57,n.strokeStyle=a(1.34),n.beginPath(),n.moveTo(-s,0),n.quadraticCurveTo(0,.14*i,s,-.14*i);for(let l=-2;l<3;l++)for(let d of[-1,1]){let f=s*(l*.25-.08);n.moveTo(f,0),n.quadraticCurveTo(f+.23*s,d*.32*i,f+.36*s,d*i)}n.stroke(),n.restore()}function F6(n){return()=>{let t=n=n+1831565813|0;return t=Math.imul(t^t>>>15,t|1),t^=t+Math.imul(t^t>>>7,t|61),((t^t>>>14)>>>0)/4294967296}}var p4=.42;function D6({albedo:n,orm:t,height:e,n:i},s,o,r,a){let c=i/2,l=2*p4;for(let d=0;d<c;d++)for(let f=d*i+c;f<(d+1)*i;f++)n[f*4+3]=0,e[f]=0;return function(f,h,g,m,v=!1,p=0){let u=Math.hypot(g,m);if(!u)return;let y=v?Math.max(.6/c,o*.018):u*(p?.5:s),M=v?.68:.78+.36*r(),S=b=>Math.floor((.5+b/l)*c),w=Math.max(1,S(f+Math.min(0,g)-y)),A=Math.min(c-2,S(f+Math.max(0,g)+y)),x=Math.max(a&&v?0:1,Math.floor((h-y)*c)),_=Math.min(c-2,Math.ceil((h+m+y)*c));for(let b=x;b<=_;b++){let T=(b+.5)/c-h;for(let C=w;C<=A;C++){let E=((C+.5)/c-.5)*l-f,L=(E*g+T*m)/(u*u),I=.5+(E*m-T*g)/(2*u*y);if(L<0||L>=1||I<0||I>=1||v&&a&&y*(1-.46*L)>.6/c&&Math.abs(I-.5)>.5-.23*L)continue;let R=(Math.floor(L*c)+(p>>1)*c)*i+Math.floor(I*c)+p%2*c,P=v?255:n[4*R+3];if(!P)continue;let F=b*i+c+C;for(let D=0;D<3;D++)n[4*F+D]=(v&&a?a[D]:n[4*R+D])*M,t[4*F+D]=v&&a?[230,190,0][D]:t[4*R+D];n[4*F+3]=P,e[F]=v?.04:e[R]*o}}}}function m4(n,t,e,i){let s=F6(n.seed+73129),o=!1,r=t.branchlet||t.spruce||t.pine,a=r?.42:Math.min(.65,(t.width??.36)*(o?1.55:1)),c=n.cardLeaves,l=Math.min(.36,(o||r?1.43:.93)/Math.sqrt(c))*(a<.18?1.12:1),d=[1,3,5].map(p=>parseInt(n.youngBark.slice(p,p+2),16)),f=D6(e,a,l,s,d),h=.98-l,g=(s()-.5)*.12,m=Math.min(10,Math.ceil((c-1)/(o?2:3))),v=[];f(0,0,g,h,!0);for(let p=0;p<m;p++){let u=p%2?1:-1,y=.1+.78*(p+s()*.5)/m,M=g*y,S=h*y,w=u*(.21-.13*y)*(.78+s()*.28)*(o||r?.75:1),A=Math.min(.18,(h-S)*.76);f(M,S,w,A,!0);let x=Math.ceil((c-1-p)/m);for(let _=0;_<x;_++){let b=(_+1)/x,T=u*((_%2?.06:.91)+.52*(s()-.5)),C=M+w*b,E=S+A*b,L=Math.min(l*(.78+s()*.3),.98-E,(p4-Math.abs(C)-.01)/Math.hypot(Math.sin(T),a));v.push([C,E,L*Math.sin(T),L*Math.cos(T)])}}for(let[p,u,y,M]of v)f(p,u,y*.19,M*.19,!0);for(let p of v)f(...p);if(f(g,h,-g,l),i){let p=n.organ!=="native"?n.organDensity:n.season?.45*Math.max(n.season.flowerOpen,n.season.seedFrac):t.bloom??.14,u=n.organ==="native"?.7:Math.min(1,n.organSize*.7);for(let[y,M,S,w]of v)s()<p&&f(y,M,S*u,w*u,!1,2+(s()<.5?0:1))}}function g4({vec:n,shader:t,texture:e,add:i,finish:s,low:o,kind:r}){let{sin:a,cos:c}=Math,l=r==="room",d=r==="jp",f=l?[.017,.166,-.986]:d?[-.162,.188,-.969]:[-.182,.106,-.977],h=[],g=[],m=[],v=[],p=[],u=n(...f).normalize();function y(b,T,C,E,L,I=!1){let R=T.clone().sub(b).normalize(),P=n(-a(C),0,c(C)),F=b.distanceTo(T)+E*1.14;for(let D=0;D<(o||!I&&b.z<-4.3||!I&&b.x>3.5||b.x<-4.85?1:2);D++){let z=P.clone().applyAxisAngle(R,C*13.4+D*1.57),V=z.clone().cross(R),N=v.length/24%4,G=h.length/3;for(let O=0;O<=2;O++)for(let U=-1;U<=1;U++){let B=O/2,q=b.clone().addScaledVector(R,F*B).addScaledVector(z,F*U*.42).addScaledVector(V,-F*U*U*.11);q.y+=.043*O*(2-O)-.037*B*B,I&&(q.x=Math.min(-2.13,q.x)),h.push(...q.toArray()),g.push((N%2+.5+.49*U)/2,((N>>1)+.012+.976*B)/2),p.push(z.dot(u),R.dot(u)),m.push(B,3*b.x+1.6*b.z+b.y,L*(1+.17*z.y),U);let H=G+3*O+U+1;U>-1&&O>0&&v.push(H-4,H-3,H,H-4,H,H-1)}}}function M(b){let T=e(512,512,R=>{let D=new Uint8ClampedArray(1048576),z=new Float32Array(512*512),V=new Uint8Array(512*512*4);for(let N=0;N<256;N++)for(let G=0;G<256;G++){let O=N/256,U=G/256*2-1,B=Math.pow(Math.max(0,Math.sin(Math.PI*(O-.085)/.91)),.68)*(1.26-.6*O);if(O<.085||O>.995||Math.abs(U)>B)continue;let q=Math.abs(U),H=O*7.9-q*1.16-q*q*.47+.06*Math.sin(16*O),W=.61+.27*O+.07*U+.264*Math.exp(-q*59)+.08*(q/B)**5+.137*Math.exp(-Math.abs(H-Math.round(H))*24)*(1-q*.69)+.042*Math.cos(6.28*H);D.set([68*W,190*W,164*W,255],4*(N*512+G))}if(b){R.drawImage(b.image,0,0,256,256);let N=R.getImageData(0,0,256,256).data;for(let G=0;G<65536;G++){let O=(Math.floor(G/256)*512+G%256)*4,U=((255-Math.floor(G/256))*256+G%256)*4;D[O+1]=N[U],D[O+3]=N[U+3]}}for(let N=0;N<4;N++){m4({seed:734+N*23,cardLeaves:(d?8:l?10:11)+N*2,youngBark:"#364545"},{width:d?.455:l?.285:.33},{n:512,albedo:D,height:z,orm:V},!1);let G=R.createImageData(256,256);for(let B=0;B<256;B++)G.data.set(D.subarray((B*512+256)*4,(B*512+512)*4),(255-B)*256*4);let O=G.data,U=(B,q)=>B<0||B>=256||q<0||q>=256?0:O[(q*256+B)*4+3]/255;for(let B=0;B<256;B++)for(let q=0;q<256;q++){let H=4*(B*256+q);if(!O[H+3])continue;let W=0,X=0;for(let Z=1;Z<=5;Z++)W+=U(q-Z,B)-U(q+Z,B),X+=U(q,B+Z)-U(q,B-Z);O[H]=128+25*W,O[H+2]=128+25*X}R.putImageData(G,N%2*256,(1-(N>>1))*256)}}),C=new Se;for(let[R,P,F]of[["position",h,3],["uv",g,2],["twig",m,4],["sunUV",p,2]])C.setAttribute(R,new re(P,F));C.setIndex(v),C.computeVertexNormals();let I=t(`
    uniform float t,rain;attribute vec4 twig;attribute vec2 sunUV;varying vec3 wp;varying vec2 st;varying float light;varying vec2 ray;varying vec3 blade;
    void main(){
     wp=position;st=uv;ray=sunUV;blade=normal;

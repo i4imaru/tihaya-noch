@@ -329,9 +329,30 @@ window.irClock={value:0}
  t.generateMipmaps=false
  t.minFilter=t.magFilter=1006
  t.needsUpdate=true
- window.irBaked=Promise.race([irLoaded,new Promise(resolve=>setTimeout(()=>resolve(false),1900))]).then(ok=>{
+ window.vxIrradiance=t;window.irBaked=Promise.race([irLoaded,new Promise(resolve=>setTimeout(()=>resolve(false),1900))]).then(ok=>{
   if(ok){t.image=irMap;t.needsUpdate=true}
  })
+ return t
+}
+
+ // Begin with a neutral texture. Resolve independently of the interaction path.
+const vxImg=new Image()
+vxImg.decoding='async'
+const vxReady=new Promise(done=>{
+ vxImg.onload=()=>done(true)
+ vxImg.onerror=()=>done(false)
+})
+vxImg.src='/assets3/40d89d46a389ff8109b4.webp'
+window.vxBake=base=>{
+ const placeholder=document.createElement('canvas')
+ placeholder.width=placeholder.height=1
+ const t=new base.constructor(placeholder)
+ t.flipY=false;t.generateMipmaps=false
+ t.minFilter=t.magFilter=1006;t.needsUpdate=true
+ vxReady.then(ok=>{if(ok){
+  // WebGL2 texture storage is immutable once uploaded at placeholder size.
+  t.dispose();t.image=vxImg;t.needsUpdate=true
+ }})
  return t
 }
 
@@ -357,7 +378,7 @@ const irisReady=new Promise(done=>{
  irisImage.onerror=()=>done(false)
 })
 irisImage.src='/assets3/27315e49ac6ac81eb90a.webp'
-const irisCode="// Octahedral room captures. Linear HDR, two locations, two light states.\n// Each tile includes one texel of seam padding outside the folded octahedron.\nuniform sampler2D irisAtlas;\nuniform vec3 irisState;\nuniform vec4 irisFinish;\nvec2 irisOct(vec3 d){\n vec2 a=d.xz/max(dot(abs(d),vec3(1.)),.0001);\n if(d.y<0.)a=(1.-abs(a.yx))*mix(vec2(-1.),vec2(1.),step(vec2(0.),a));\n return (a*.5+.5)*(.98765432)+.00617284;\n}\nvec3 irisDecode(vec2 st){\n vec3 enc=texture2D(irisAtlas,st).rgb;\n return (exp2(7.96875*enc)-1.)*.020833333;\n}\nvec3 irisLobe(vec2 coord,float layer,float t){\n vec2 a=(coord+vec2(floor(layer),t))*vec2(.33333333,.25);\n vec2 dx=vec2(.33333333,0.);\n vec2 dy=vec2(0.,.25);\n float f=fract(layer);\n if(irisState.x>.998)return mix(irisDecode(a+dy),irisDecode(a+dy+dx),f);\n vec3 cold=mix(irisDecode(a),irisDecode(a+dx),f);\n if(irisState.x<.002)return cold;\n vec3 warm=mix(irisDecode(a+dy),irisDecode(a+dy+dx),f);\n return mix(cold,warm,irisState.x);\n}\nvec3 irisRoom(vec3 pos,vec3 ray,float rough){\n const vec3 lo=vec3(-1.83,-0.08,-0.24),hi=vec3(2.91,3.25,6);\n const vec3 tablePos=vec3(1.16,1.02,3.83),windowPos=vec3(0.68,1.26,1.54);\n vec3 inside=clamp(pos,lo+.021,hi-.021);\n vec3 edge=mix(lo,hi,step(vec3(0.),ray));\n vec3 dist=abs(edge-inside)/max(abs(ray),vec3(.0001));\n vec3 hit=inside+ray*min(dist.x,min(dist.y,dist.z));\n float blendWeight=dot(pos-tablePos,windowPos-tablePos)/dot(windowPos-tablePos,windowPos-tablePos);\n float lod=clamp((rough-.15)*4.76,0.,1.)+clamp((rough-.36)*3.5714,0.,.9999);\n if(blendWeight>=.93)return irisLobe(irisOct(hit-windowPos),lod,2.);\n vec3 t=irisLobe(irisOct(hit-tablePos),lod,0.);\n if(blendWeight<=.04)return t;\n vec3 w=irisLobe(irisOct(hit-windowPos),lod,2.);\n return mix(t,w,smoothstep(.04,.93,blendWeight));\n}\n// IRIS_BODY\n{\n vec3 posI=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;\n vec3 nI=inverseTransformDirection(normal,viewMatrix);\n vec3 viewI=normalize(cameraPosition-posI);\n float ndvI=clamp(dot(viewI,nI),0.,1.);\n vec3 rayI=reflect(-viewI,nI);\n float rI=clamp(roughnessFactor*irisFinish.y,.14,.72);\n float edgeI=pow(1.-ndvI,4.);\n vec3 envI=irisRoom(posI,rayI,rI);\n float sumI=dot(max(outgoingLight,vec3(0.)),vec3(.2126,.7152,.0722));\n float contactI=mix(.28,1.,smoothstep(.0008,.042,sumI));\n float indoorI=smoothstep(-.33,.16,posI.z);\n float respI=irisState.z*irisFinish.x*contactI*indoorI;\n float exposureI=mix(.56,1.,irisState.y);\n vec3 f0I=mix(vec3(.041),(.18+.82*diffuseColor.rgb)*.59,clamp(metalnessFactor,0.,1.));\n vec3 frI=f0I+edgeI*(1.-rI)*(.61-f0I);\n float occI=1.-.54*rI*rI;\n vec3 specI=envI*frI*occI*exposureI;\n specI+=envI*irisFinish.z*(.06+.19*edgeI);\n outgoingLight+=respI*(specI-outgoingLight*.012*(1.-irisFinish.z));\n}\n".split('// IRIS_BODY')
+const irisCode="// Octahedral room captures. Linear HDR, two locations, two light states.\n// Each tile includes one texel of seam padding outside the folded octahedron.\nuniform sampler2D irisAtlas;\nuniform vec3 irisState;\nuniform vec4 irisFinish;\nvec2 irisOct(vec3 d){\n vec2 a=d.xz/max(dot(abs(d),vec3(1.)),.0001);\n if(d.y<0.)a=(1.-abs(a.yx))*mix(vec2(-1.),vec2(1.),step(vec2(0.),a));\n return (a*.5+.5)*(.98765432)+.00617284;\n}\nvec3 irisDecode(vec2 st){\n vec3 enc=texture2D(irisAtlas,st).rgb;\n return (exp2(7.96875*enc)-1.)*.020833333;\n}\nvec3 irisLobe(vec2 coord,float layer,float t){\n vec2 a=(coord+vec2(floor(layer),t))*vec2(.33333333,.25);\n vec2 dx=vec2(.33333333,0.);\n vec2 dy=vec2(0.,.25);\n float f=fract(layer);\n if(irisState.x>.998)return mix(irisDecode(a+dy),irisDecode(a+dy+dx),f);\n vec3 cold=mix(irisDecode(a),irisDecode(a+dx),f);\n if(irisState.x<.002)return cold;\n vec3 warm=mix(irisDecode(a+dy),irisDecode(a+dy+dx),f);\n return mix(cold,warm,irisState.x);\n}\nvec3 irisRoom(vec3 pos,vec3 ray,float rough){\n const vec3 lo=vec3(-1.83,-0.08,-0.24),hi=vec3(2.91,3.25,6);\n const vec3 tablePos=vec3(1.16,1.02,3.83),windowPos=vec3(0.68,1.26,1.54);\n vec3 inside=clamp(pos,lo+.021,hi-.021);\n vec3 edge=mix(lo,hi,step(vec3(0.),ray));\n vec3 dist=abs(edge-inside)/max(abs(ray),vec3(.0001));\n vec3 hit=inside+ray*min(dist.x,min(dist.y,dist.z));\n float blendWeight=dot(pos-tablePos,windowPos-tablePos)/dot(windowPos-tablePos,windowPos-tablePos);\n float lod=clamp((rough-.15)*4.76,0.,1.)+clamp((rough-.36)*3.5714,0.,.9999);\n if(blendWeight>=.93)return irisLobe(irisOct(hit-windowPos),lod,2.);\n vec3 t=irisLobe(irisOct(hit-tablePos),lod,0.);\n if(blendWeight<=.04)return t;\n vec3 w=irisLobe(irisOct(hit-windowPos),lod,2.);\n return mix(t,w,smoothstep(.04,.93,blendWeight));\n}\n// Per-light GGX. Add the angular area of each light to the slope variance.\n// The visibility field contains occluded illuminance, with the falloff baked in.\nuniform sampler2D vxField;\nconst vec3 vxL=vec3(0.37,0.68,1.91),vxW=vec3(0.96,1.21,0.61);\nconst vec3 vxLow=vec3(-1.83,-0.1,-0.24),vxScale=1./(vec3(2.91,3.25,6)-vxLow);\nvec3 vxLight(vec3 n,vec3 v,vec3 l,vec3 f0,float nv,float a2,float area2){\n float d2=max(dot(l,l),.001);\n vec3 dir=l*inversesqrt(d2);\n float nl=max(dot(n,dir),0.);\n vec3 h=(dir+v)*inversesqrt(max(2.+2.*dot(dir,v),.0001));\n float nh=clamp(dot(n,h),0.,1.);\n float vh=clamp(dot(v,h),0.,1.);\n vec3 F=f0+(1.-f0)*pow(1.-vh,5.);\n float w=min(.98,a2+area2/(4.*d2+area2));\n float f=nh*nh*(w-1.)+1.;\n float D=.318309886*w/max(f*f,.000001);\n float G=.5/max(.001,nl*sqrt(nv*nv*(1.-w)+w)+nv*sqrt(nl*nl*(1.-w)+w));\n return F*(nl*D*G);\n}\nvec3 vxFieldSample(vec3 uvw){\n vec3 q=clamp(uvw,vec3(.00525,.00896,.00525),vec3(.99475,.99104,.99475));\n float u=q.z*96.-.5;\n float i=floor(u);\n vec2 p=vec2(mod(i,12.),floor(i/12.));\n vec2 a=(p+q.xy)*vec2(.0833333333,.125);\n vec2 b=a+mix(vec2(.0833333333,0.),vec2(-.9166666667,.125),step(10.5,p.x));\n a.x*=.8372093023;b.x*=.8372093023;\n vec3 m=mix(texture2D(vxField,a).rgb,texture2D(vxField,b).rgb,fract(u));\n return m*m;\n}\n// IRIS_BODY\n{\n vec3 posI=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;\n vec3 nI=inverseTransformDirection(normal,viewMatrix);\n vec3 viewI=normalize(cameraPosition-posI);\n float ndvI=clamp(dot(viewI,nI),.02,1.);\n vec3 rayI=reflect(-viewI,nI);\n vec3 ddxI=dFdx(nI),ddyI=dFdy(nI);\n float slopeI=.16*(dot(ddxI,ddxI)+dot(ddyI,ddyI));\n float r0I=clamp(roughnessFactor*irisFinish.y,.19,.91);\n float a2I=min(.83,r0I*r0I*r0I*r0I+min(.12,slopeI));\n float rI=sqrt(sqrt(a2I));\n float edgeI=pow(1.-ndvI,4.);\n vec3 envI=irisRoom(posI,rayI,rI);\n float sumI=dot(max(outgoingLight,vec3(0.)),vec3(.2126,.7152,.0722));\n float contactI=mix(.19,1.,smoothstep(.0008,.057,sumI));\n float indoorI=smoothstep(-.33,.16,posI.z);\n float respI=irisState.z*contactI*indoorI;\n float exposureI=mix(.56,1.,irisState.y);\n vec3 f0I=mix(vec3(.041),(.18+.82*diffuseColor.rgb)*.59,clamp(metalnessFactor,0.,1.));\n vec3 frI=f0I+edgeI*(1.-rI)*(.69-f0I);\n vec3 specI=envI*(frI*(1.-.52*rI*rI)*exposureI+irisFinish.z*(.06+.19*edgeI));\n vec3 irradianceI=vxFieldSample((posI+nI*.064-vxLow)*vxScale);\n float lightI=irradianceI.r*irisState.x;\n float apertureI=(irradianceI.b+.19*irradianceI.g)*irisState.y;\n vec3 warmI=vec3(1.,.51,.174)*lightI;\n vec3 coolI=vec3(.198,.592,1.)*apertureI;\n vec3 dlI=vxL-posI,dwI=vxW-posI;\n float fiberI=max(0.,-irisFinish.w);\n vec3 lobesI;\n if(irisFinish.w<0.){\n   // Directional sheen of threads. Keep weave colour visible in grazing light.\n   vec3 tintI=mix(vec3(.72),sqrt(max(diffuseColor.rgb,vec3(.0))),.53);\n   float weftI=(1.-ndvI)*(1.-ndvI)*(.67+.33*rI);\n   lobesI=fiberI*(.026+.33*weftI)*tintI*(warmI+coolI);\n }else{\n   vec3 wI=vxLight(nI,viewI,dlI,f0I,ndvI,a2I,0.011785273599999998);\n   vec3 cI=vxLight(nI,viewI,dwI,f0I,ndvI,a2I,1.168654);\n   vec3 rawI=irisFinish.w*(warmI*wI*2.35+coolI*cI*1.83);\n   lobesI=rawI/(1.+1.72*max(max(rawI.r,rawI.g),rawI.b));\n }\n float conservationI=irisFinish.x*.017*(1.-irisFinish.z);\n outgoingLight+=respI*(irisFinish.x*specI+lobesI-conservationI*outgoingLight);\n}\n".split('// IRIS_BODY')
 window.irisApply=async scene=>{
  if(!await Promise.race([irisReady,new Promise(done=>setTimeout(()=>done(false),600))]))return
  const env=new window.tnTex(irisImage)
@@ -368,18 +389,26 @@ window.irisApply=async scene=>{
  const seen=new Set()
  const styleFor=mat=>{
    const code=mat.color.getHexString(),r=mat.roughness,metal=mat.metalness
+   const tex=mat.map?.name||''
+   // Weight, perceptual roughness scale, clear coat, area response.
+   // Negative area response selects the grazing fabric lobe.
    if(mat.transparent){
-    if(r<=.25&&mat.opacity>=.085&&mat.opacity<.79)return [2.4,.95,.93,0]
+    if(r<=.25&&mat.opacity>=.085&&mat.opacity<.79)return [2.26,.94,.87,.41]
+    if(code==='fff8ec'&&mat.map)return [.24,.95,0,-.8]
     return null
    }
-   if(metal>.36)return [1.01,.71,0,0]
-   if(r<.25)return [1.56,1.,.36,0]
-   if(r<=.46)return [1.19,1.,.13,0]
-   if(mat.map?.name==='enamel')return [.95,.55,.06,0]
-   if(types[0].has(code)&&mat.map)return [.87,.53,.026,0]
-   if(types[1].has(code)&&mat.map)return [.29,.88,0,0]
-   if(types[3].has(code)&&code!=='ffffff'&&mat.map)return [.68,.69,0,0]
-   if(r<.57&&mat.map)return [.91,.79,.07,0]
+   if(metal>.36)return [1.01,.71,0,.68]
+   if(r<.25)return [1.51,.99,.32,.88]
+   if(r<=.46)return [1.22,.96,.12,1.02]
+   if(tex==='enamel')return [1.09,.55,.09,.94]
+   if(/^(tatami|usaBed|usaBedPlain|orinuno|linen|sofa|washi)$/.test(tex)||types[1].has(code)&&mat.map||code==='faf5ef')return [.36,.86,0,-.89]
+   if(/^(tsuchi|lime|paper|plafond)$/.test(tex))return [.31,.81,0,.18]
+   if(/^(sugi|kuri|hinoki|elm|fir|grain|frame|trim|straight|reveal|pine|urushi)$/.test(tex))return [1.07,.59,.056,.78]
+   if(tex==='andesite')return [.72,.69,.012,.63]
+   if(types[0].has(code)&&mat.map)return [.92,.59,.028,.74]
+   if(types[3].has(code)&&code!=='ffffff'&&mat.map)return [.72,.66,0,.62]
+   if(mat.map&&r<.69)return [.82,.68,.054,.64]
+   if(mat.map&&mat.roughnessMap&&mat.normalMap)return [.32,.86,0,.22]
    return null
  }
  scene.traverse(obj=>{
@@ -390,11 +419,11 @@ window.irisApply=async scene=>{
    const params=styleFor(mat)
    if(!params)continue
    const prior=mat.onBeforeCompile,key=mat.customProgramCacheKey()
-   mat.customProgramCacheKey=()=>key+'-iris-1'
+   mat.customProgramCacheKey=()=>key+'-iris-vx2'
    mat.onBeforeCompile=function(shader,renderer){
     prior.call(this,shader,renderer)
     if(!shader.fragmentShader.includes('#include <opaque_fragment>'))return
-    Object.assign(shader.uniforms,{irisAtlas:{value:env},irisState:power,irisFinish:{value:params}})
+    Object.assign(shader.uniforms,{irisAtlas:{value:env},vxField:{value:window.vxIrradiance},irisState:power,irisFinish:{value:params}})
     shader.fragmentShader=irisCode[0]+shader.fragmentShader.replace('#include <opaque_fragment>',()=>irisCode[1]+'\n#include <opaque_fragment>')
    }
    mat.needsUpdate=true
@@ -449,7 +478,56 @@ window.irisApply=async scene=>{
  outgoingLight+=tnGlow.z*reached*(lightTn+molTn+fuzzTn);
 }`
  let lamp=1
+ // The existing foliage pass is folded into this resolve. Colour is scene-linear.
+// Reproject camera motion, clip history to the current neighbourhood and reject
+// a pixel if its depth or colour no longer belongs to this part of the room.
+const historyBuffers=new WeakMap()
+const compact=matchMedia('(pointer:coarse)').matches
+const previewOnly=new URLSearchParams(location.search).get('preview')==='1'
+let vxSettings={}
+window.vxResolve=(rt,camera,post,pass,slot,plants)=>{
+ const {width:w,height:h}=rt
+ const src=post.uniforms[slot]
+ let data=historyBuffers.get(rt)
+ const reduced=vxSettings.still
+ const allowed=!previewOnly&&!vxSettings.savePower&&vxSettings.fx!==0&&w*h<=(compact?1540000:2850000)
+ if(!allowed||(!plants&&reduced)){
+  src.value=rt.texture
+  if(data){data.a.dispose();data.b.dispose();data.mat.dispose();historyBuffers.delete(rt)}
+  return
+ }
+ const wrap=value=>({value})
+ if(!data){
+  const make=()=>new rt.constructor(w,h,{type:rt.texture.type,depthBuffer:false,stencilBuffer:false})
+  const mat=new post.constructor({
+    uniforms:{hdr:wrap(rt.texture),depth:wrap(rt.depthTexture),oldColor:wrap(null),
+      previousFromNow:wrap(camera.projectionMatrix.clone()),pixel:wrap([1/w,1/h]),validity:wrap(0),shutter:wrap(0)},
+    vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:"varying vec2 v;\nuniform sampler2D hdr, depth, oldColor;\nuniform mat4 previousFromNow;\nuniform vec2 pixel;\nuniform float validity, shutter;\nvoid main(){\n vec4 center=texture2D(hdr,v);\n float z=texture2D(depth,v).x;\n vec4 prev=previousFromNow*vec4(v*2.-1.,z*2.-1.,1.);\n vec3 clip=prev.xyz/max(prev.w,.00001);\n vec2 pastUV=.5+.5*clip.xy;\n vec2 delta=pastUV-v;\n float travel=length(delta/pixel);\n vec2 px=pixel*.668;\n vec4 a=texture2D(hdr,v+px),b=texture2D(hdr,v-px);\n vec4 c=texture2D(hdr,v+vec2(px.x,-px.y)),d=texture2D(hdr,v+vec2(-px.x,px.y));\n vec4 avg=.25*(a+b+c+d);\n float leaf=smoothstep(.02,.58,1.-min(center.a,avg.a));\n vec3 lo=min(center.rgb,min(min(a.rgb,b.rgb),min(c.rgb,d.rgb)));\n vec3 hi=max(center.rgb,max(max(a.rgb,b.rgb),max(c.rgb,d.rgb)));\n float contrast=dot(hi-lo,vec3(.22,.64,.14));\n float response=smoothstep(.005,.057,contrast);\n vec3 now=mix(center.rgb,avg.rgb,mix(.07*response,.46,leaf));\n float valid=validity*step(.06,prev.w)*(1.-smoothstep(3.,10.,travel));\n if(valid>.001&&all(greaterThan(pastUV,pixel))&&all(lessThan(pastUV,1.-pixel))){\n  vec4 past=texture2D(oldColor,pastUV);\n  float oldZ=sqrt(max(.0,.5-.5*clip.z));\n  float change=abs(oldZ-past.a)/max(.001,oldZ);\n  float depthConfidence=1.-smoothstep(.007,.063,change);\n  vec3 span=(hi-lo)*.085+.00045;\n  vec3 history=clamp(past.rgb,lo-span,hi+span);\n  float outlier=length(history-past.rgb)/(.02+length(hi-lo));\n  float rejection=1.-smoothstep(.06,.61,outlier);\n  float subpixel=smoothstep(.019,.37,travel);\n  float w=mix((.17+.28*subpixel)*response,.71,leaf);\n  w*=1.-.52*smoothstep(.42,3.8,travel);\n  now=mix(now,history,valid*depthConfidence*rejection*w);\n }\n // Short symmetric shutter. Never use history for a sweep or sample across\n // a foreground silhouette. No blur in a resting or reduced-motion view.\n if(travel>1.3&&travel<69.&&shutter>.0){\n  float w=shutter*smoothstep(1.3,5.,travel)*(1.-smoothstep(32.,69.,travel));\n  vec2 stepUV=delta*min(.14,1.22/travel);\n  vec2 da=vec2(texture2D(depth,v+stepUV).x,texture2D(depth,v-stepUV).x);\n  float edge=max(abs(da.x-z),abs(da.y-z))/max(.00008,1.-z);\n  w*=1.-smoothstep(.024,.158,edge);\n  vec3 exposed=.5*(texture2D(hdr,v+stepUV).rgb+texture2D(hdr,v-stepUV).rgb);\n  now=mix(now,clamp(exposed,lo,hi),w);\n }\n gl_FragColor=vec4(now,sqrt(max(.0,1.-z)));\n}\n",depthTest:false,depthWrite:false,toneMapped:false
+  })
+  data={a:make(),b:make(),mat,prev:camera.projectionMatrix.clone(),stamp:0,ok:false}
+  historyBuffers.set(rt,data)
+ }
+ const {a,b,prev,mat}=data,u=mat.uniforms
+ if(a.width!==w||a.height!==h){
+  a.setSize(w,h);b.setSize(w,h);data.ok=false
+  u.pixel.value=[1/w,1/h]
+ }
+ const now=performance.now(),dt=now-data.stamp
+ const valid=data.ok&&dt>0&&dt<125&&!document.hidden
+ u.validity.value=valid?Math.min(1,62/dt):0
+ u.shutter.value=valid&&!reduced?.16*Math.min(1,28/dt):0
+ u.oldColor.value=a.texture
+ u.depth.value=rt.depthTexture
+ u.hdr.value=rt.texture
+ u.previousFromNow.value.multiplyMatrices(prev,camera.matrixWorld).multiply(camera.projectionMatrixInverse)
+ pass(mat,b)
+ prev.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+ data.stamp=now;data.ok=true;data.a=b;data.b=a;src.value=b.texture
+}
+
  window.tnUpdate=(dt,state)=>{
+ vxSettings=state
  if(!state.still)window.irAnim(Math.min(dt,.105))
   const v=power.value
   lamp+=((state.lamp?1:0)-lamp)*(state.still?1:1-Math.exp(-dt*5.2))
@@ -6066,7 +6144,8 @@ attribute vec3 eye;varying vec3 vEye;
  float aa=clamp(fwidth(lineY)*.63,.0005,.003);
  float crease=(1.-smoothstep(.0012-aa,.0018+aa,abs(lineY)))*(1.-smoothstep(.012,.023,abs(vEye.x)));
  diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.58,.55,.53),vec3(.037,.026,.032),crease),lidMask*smoothstep(.12,1.,ears.z));
- `).replace("if(mode>.5){","outgoingLight=outgoingLight*CATPOWER+diffuseColor.rgb*(vec3(.053,.074,.125)+vec3(.091,.059,.022)*lamp+vec3(.19,.168,.074)*max(0.,dot(normalize(vNormal),mat3(viewMatrix)*normalize(vec3(-1.,.11,.14))))*(.79+.36*lamp)+vec3(.14,.099,.062)*exp(-17.*length(vec3(vEye.x*.8,vEye.y*.55,(vEye.z-.067)*.67)))+vec3(.059,.021,.002)*lamp*max(0.,dot(normalize(vNormal),mat3(viewMatrix)*normalize(vec3(-.25,-.68,.74)))));if(mode>.5){").replace("CATPOWER",r?"0.31":"0.49").replace("*gold);","*gold*(.76+.24*lamp));")};let F=0,N=20,B=0,G=0,D=0,z=1,H=0,re=0,_e=(we,fe,Ce)=>{let Te=Math.max(0,Math.min(1,(we-fe)/(Ce-fe)));return Te*Te*Te*(10+Te*(6*Te-15))},W=(we,fe,Ce,Te,Z)=>_e(we,fe,Ce)*(1-_e(we,Te,Z)),te=(we,fe)=>W(we,fe,fe+.135,fe+.16,fe+.44)-.19*W(we,fe+.32,fe+.49,fe+.52,fe+.76);function le(we,fe,Ce=0,Te=0,Z=!1,oe=1){m.value=oe,fe=Math.max(0,Math.min(.13,fe));let de=(L,K,j)=>L+(K-L)*-Math.expm1(-fe*j);G=de(G,Z?1:0,6),D=de(D,Math.min(1,Number(Te)||0),1.6),Z||(F+=fe),Ce>.83&&(B<.83||Ce>B+.003)&&(N>3.7&&(N=0,z*=-1),H=0),B=Ce,H+=fe,N+=fe,H<.22&&N>1.18&&N<2.1&&(N=1.18);let Me=N,ge=F%28,Ue=1-G,Ee=Ue*(1-D),Je=W(ge,.91,2.24,3.8,5.62),ke=W(ge,9.3,10.22,12.4,14.18),Ze=W(ge,16.3,18.3,20,22.64),X=W(ge,23.42,24.76,25.55,27.75),nt=F%8.4,ot=(W(nt,0,1.56,1.61,4.07)+.86*W(nt,4.08,5.53,5.6,8.4)-.42)*Ue*(1-.28*D),Se=W(Me,.04,.64,1.93,3.65),lt=W(Me,.26,1.12,1.46,2.74),Fe=W(Me,0,.24,.25,.62),qe=W(Me,1.38,1.94,2.1,3.2),U=Ue*(1-.35*D);re=de(re,Se,7);let S=Ee*(1-.96*Se),k=z*U,Q=(o?-.03:.014)+S*(-.063*Je+.038*ke+.126*Ze-.04*X),J=-.075+S*(-.234*Je+.285*ke-.074*Ze+.091*X),he=S*(.032*Je-.094*ke+.048*Ze);Q+=U*(.048*Fe-.161*Se+.058*qe)+.135*D-.012*ot,J+=k*(.157*lt-.04*qe),he+=k*(.189*lt+.05*Se-.061*qe),_.value.set(Q,J,he,U*(.01*Se-.005*Fe)-.015*D),T.value.set(-.024*S*Je-.031*U*Se,.042*k*re,-.009*k*lt,.015*U*re);let ie=Math.max(W(ge,3.2,3.36,3.54,3.98),W(ge,7.56,7.72,7.79,8.07),W(ge,13,13.2,13.49,14.07),W(ge,17.82,18.32,19.97,21.1),W(ge,25.4,25.57,25.74,26.24)),q=Math.max(ie*Ee,D,W(Me,.055,.34,1.93,2.96));x.value.set(S*(.144*te(ge,.56)+.1*te(ge,15.2))+U*(.113*te(Me,.08)+.058*Se),S*(.142*te(ge,8.94)+.108*te(ge,22.2))+U*(.095*te(Me,.35)+.051*Se),.06+.94*q,0);let $=S*(W(ge,1.71,3.42,3.53,5.86)-.73*W(ge,11.01,12.91,13.3,15.29)+.5*W(ge,22.3,23.88,24.2,26.43)),ae=U*(W(Me,.42,1.59,1.66,3.19)-.35*W(Me,2.44,3.13,3.2,4.05));A.value.set(ot,(r||o?.03:.079)*($+ae),(.108*$+.203*ae)*(r?.42:o?.56:1),.012*Math.abs(ae)+.004*Math.abs($))}le(0,0);let ve=new Vn,xe=new t;function be(we,fe,Ce){for(let[Te,Z,oe,de]of[[-.26,.63,.17,.159],[-.148,.399,.036,.196],[.035,.373,.002,.164],[.13,.205,-.015,.212],[.458,.071,.15,.077]])if(ve.center.set(Te,Z,oe).applyMatrix4(p.matrixWorld),ve.radius=de*a*Math.abs(n.scale.x)+Math.min(.046,10*fe*we.origin.distanceTo(ve.center)),we.intersectSphere(ve,xe)&&xe.distanceTo(we.origin)<Ce)return xe.clone()}return{group:n,update:le,touch:be}}var qf=`
+ float vxWet=lidMask*(1.-smoothstep(.067,.81,ears.z))*(1.-smoothstep(.19,.62,dot(diffuseColor.rgb,vec3(.23,.66,.11))));
+ `).replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.24,vxWet);").replace("#include <opaque_fragment>"," // The curved eye follows the animated head. Use the existing lid coordinates\n // and the camera direction. Highlights disappear under the closed lids.\n if(vxWet>.001){\n   vec3 vxGaze=normalize(vViewPosition);\n   vec3 vxSight=inverseTransformDirection(vxGaze,viewMatrix);\n   vec2 vxPoint=vec2(vEye.x,vEye.y+.0018);\n   vec2 vxLightOffset=vec2(.0031,.0034)+.003*vec2(vxSight.x,vxSight.y);\n   vec2 vxSpot=(vxPoint-vxLightOffset)/vec2(.00142,.00114);\n   float vxArc=exp(-dot(vxSpot,vxSpot));\n   float vxEdge=pow(1.-clamp(dot(normal,vxGaze),0.,1.),3.);\n   vec3 vxReturn=vec3(.042,.101,.142)*(.14+.72*vxEdge);\n   outgoingLight+=vxWet*(vxReturn+vec3(.236,.326,.398)*vxArc*(.46+.54*lamp));\n }\n\n #include <opaque_fragment>").replace("if(mode>.5){","outgoingLight=outgoingLight*CATPOWER+diffuseColor.rgb*(vec3(.053,.074,.125)+vec3(.091,.059,.022)*lamp+vec3(.19,.168,.074)*max(0.,dot(normalize(vNormal),mat3(viewMatrix)*normalize(vec3(-1.,.11,.14))))*(.79+.36*lamp)+vec3(.14,.099,.062)*exp(-17.*length(vec3(vEye.x*.8,vEye.y*.55,(vEye.z-.067)*.67)))+vec3(.059,.021,.002)*lamp*max(0.,dot(normalize(vNormal),mat3(viewMatrix)*normalize(vec3(-.25,-.68,.74)))));if(mode>.5){").replace("CATPOWER",r?"0.31":"0.49").replace("*gold);","*gold*(.76+.24*lamp));")};let F=0,N=20,B=0,G=0,D=0,z=1,H=0,re=0,_e=(we,fe,Ce)=>{let Te=Math.max(0,Math.min(1,(we-fe)/(Ce-fe)));return Te*Te*Te*(10+Te*(6*Te-15))},W=(we,fe,Ce,Te,Z)=>_e(we,fe,Ce)*(1-_e(we,Te,Z)),te=(we,fe)=>W(we,fe,fe+.135,fe+.16,fe+.44)-.19*W(we,fe+.32,fe+.49,fe+.52,fe+.76);function le(we,fe,Ce=0,Te=0,Z=!1,oe=1){m.value=oe,fe=Math.max(0,Math.min(.13,fe));let de=(L,K,j)=>L+(K-L)*-Math.expm1(-fe*j);G=de(G,Z?1:0,6),D=de(D,Math.min(1,Number(Te)||0),1.6),Z||(F+=fe),Ce>.83&&(B<.83||Ce>B+.003)&&(N>3.7&&(N=0,z*=-1),H=0),B=Ce,H+=fe,N+=fe,H<.22&&N>1.18&&N<2.1&&(N=1.18);let Me=N,ge=F%28,Ue=1-G,Ee=Ue*(1-D),Je=W(ge,.91,2.24,3.8,5.62),ke=W(ge,9.3,10.22,12.4,14.18),Ze=W(ge,16.3,18.3,20,22.64),X=W(ge,23.42,24.76,25.55,27.75),nt=F%8.4,ot=(W(nt,0,1.56,1.61,4.07)+.86*W(nt,4.08,5.53,5.6,8.4)-.42)*Ue*(1-.28*D),Se=W(Me,.04,.64,1.93,3.65),lt=W(Me,.26,1.12,1.46,2.74),Fe=W(Me,0,.24,.25,.62),qe=W(Me,1.38,1.94,2.1,3.2),U=Ue*(1-.35*D);re=de(re,Se,7);let S=Ee*(1-.96*Se),k=z*U,Q=(o?-.03:.014)+S*(-.063*Je+.038*ke+.126*Ze-.04*X),J=-.075+S*(-.234*Je+.285*ke-.074*Ze+.091*X),he=S*(.032*Je-.094*ke+.048*Ze);Q+=U*(.048*Fe-.161*Se+.058*qe)+.135*D-.012*ot,J+=k*(.157*lt-.04*qe),he+=k*(.189*lt+.05*Se-.061*qe),_.value.set(Q,J,he,U*(.01*Se-.005*Fe)-.015*D),T.value.set(-.024*S*Je-.031*U*Se,.042*k*re,-.009*k*lt,.015*U*re);let ie=Math.max(W(ge,3.2,3.36,3.54,3.98),W(ge,7.56,7.72,7.79,8.07),W(ge,13,13.2,13.49,14.07),W(ge,17.82,18.32,19.97,21.1),W(ge,25.4,25.57,25.74,26.24)),q=Math.max(ie*Ee,D,W(Me,.055,.34,1.93,2.96));x.value.set(S*(.144*te(ge,.56)+.1*te(ge,15.2))+U*(.113*te(Me,.08)+.058*Se),S*(.142*te(ge,8.94)+.108*te(ge,22.2))+U*(.095*te(Me,.35)+.051*Se),.06+.94*q,0);let $=S*(W(ge,1.71,3.42,3.53,5.86)-.73*W(ge,11.01,12.91,13.3,15.29)+.5*W(ge,22.3,23.88,24.2,26.43)),ae=U*(W(Me,.42,1.59,1.66,3.19)-.35*W(Me,2.44,3.13,3.2,4.05));A.value.set(ot,(r||o?.03:.079)*($+ae),(.108*$+.203*ae)*(r?.42:o?.56:1),.012*Math.abs(ae)+.004*Math.abs($))}le(0,0);let ve=new Vn,xe=new t;function be(we,fe,Ce){for(let[Te,Z,oe,de]of[[-.26,.63,.17,.159],[-.148,.399,.036,.196],[.035,.373,.002,.164],[.13,.205,-.015,.212],[.458,.071,.15,.077]])if(ve.center.set(Te,Z,oe).applyMatrix4(p.matrixWorld),ve.radius=de*a*Math.abs(n.scale.x)+Math.min(.046,10*fe*we.origin.distanceTo(ve.center)),we.intersectSphere(ve,xe)&&xe.distanceTo(we.origin)<Ce)return xe.clone()}return{group:n,update:le,touch:be}}var qf=`
 float band(float x,float a,float b,float w){
  return smoothstep(a-w,a+w,x)*(1.-smoothstep(b-w,b+w,x));
 }
@@ -6078,7 +6157,7 @@ float beam(vec3 p){
  float w=.035+.047*z;
  float opening=band(q.x,.606,2.41,w)+.55*band(q.x,-1.34,.348,w);
  return opening*band(q.y,-.25,2.53,w)*exp(-.38*z)*smoothstep(-.3,.57,p.z);
-}`;function Yf(i,e,t,n){let s=!!i.extensions.has("EXT_color_buffer_float"),r=s?hn:zt,o=new qt(1,1,{type:r,depthTexture:new Gn(1,1,wn)}),a=i.getContext(),l=F=>Array.from(a.getInternalformatParameter(a.RENDERBUFFER,F,a.SAMPLES)||[]),c=l(s?a.RGBA16F:a.RGBA8),h=l(a.DEPTH_COMPONENT24),u=matchMedia("(pointer:coarse)").matches;function f(F){let N=u?54e5:168e5;return(u?[4,2]:[4,2]).find(B=>F*B<=N&&c.includes(B)&&h.includes(B))||0}let d=()=>new qt(1,1,{type:r,depthBuffer:!1}),v=Array.from({length:5},()=>[d(),d()]),M=new Qi,p=new rs(-1,1,1,-1,0,1),m=new ft(new Ot(2,2),new Pn);m.frustumCulled=!1,M.add(m);let _=F=>({value:F}),A={softEdge:_(0),tnLight:_(window.tnBake(o.texture)),irClock:window.irClock,tnAir:_(window.irisAir(o.texture)),base:_(o.texture),depthMap:_(o.depthTexture),source:_(null),delta:_(new ye),stepMode:_(0),time:_(0),lamp:_(1),rain:_(0),strength:_(1),resolution:_(new ye),inverseP:_(t.projectionMatrixInverse),world:_(t.matrixWorld),pet:_(0)};v.forEach(([F],N)=>A["b"+N]=_(F.texture));let x=F=>new bt({depthTest:!1,depthWrite:!1,uniforms:A,vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}",fragmentShader:`varying vec2 v;
+}`;function Yf(i,e,t,n){let s=!!i.extensions.has("EXT_color_buffer_float"),r=s?hn:zt,o=new qt(1,1,{type:r,depthTexture:new Gn(1,1,wn)}),a=i.getContext(),l=F=>Array.from(a.getInternalformatParameter(a.RENDERBUFFER,F,a.SAMPLES)||[]),c=l(s?a.RGBA16F:a.RGBA8),h=l(a.DEPTH_COMPONENT24),u=matchMedia("(pointer:coarse)").matches;function f(F){let N=u?54e5:168e5;return(u?[4,2]:[4,2]).find(B=>F*B<=N&&c.includes(B)&&h.includes(B))||0}let d=()=>new qt(1,1,{type:r,depthBuffer:!1}),v=Array.from({length:5},()=>[d(),d()]),M=new Qi,p=new rs(-1,1,1,-1,0,1),m=new ft(new Ot(2,2),new Pn);m.frustumCulled=!1,M.add(m);let _=F=>({value:F}),A={softEdge:_(0),tnLight:_(window.tnBake(o.texture)),vxBounce:_(window.vxBake(o.texture)),irClock:window.irClock,tnAir:_(window.irisAir(o.texture)),base:_(o.texture),depthMap:_(o.depthTexture),source:_(null),delta:_(new ye),stepMode:_(0),time:_(0),lamp:_(1),rain:_(0),strength:_(1),resolution:_(new ye),inverseP:_(t.projectionMatrixInverse),world:_(t.matrixWorld),pet:_(0)};v.forEach(([F],N)=>A["b"+N]=_(F.texture));let x=F=>new bt({depthTest:!1,depthWrite:!1,uniforms:A,vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}",fragmentShader:`varying vec2 v;
 `+F}),T=x(`
  uniform sampler2D source;uniform vec2 delta;uniform int stepMode;
  void main(){
@@ -6153,33 +6232,50 @@ vec3 irScatter(vec3 L,vec3 ro,vec3 pos,float energy,float wet){
  if(reach<=.001)return L;
  vec3 origin=(ro+ray*a-irMin)*irScale;
  vec3 span=ray*reach*irScale;
+  // Integrate the measured lamp, skylight and moon visibility along the actual
+ // depth-clipped segment. The first moment localises the foliage silhouette.
  vec3 sum=vec3(0.);
+ float moment=0.;
  const int N=8;
  for(int j=0;j<N;j++){
-   vec3 m=irSample(origin+span*((float(j)+.5)/float(N)));
-   sum+=m*(vec3(.07,.12,.19)+m*vec3(1.37,.68,.39));
+   float w=(float(j)+.5)/float(N);
+   vec3 m=irSample(origin+span*w);
+   vec3 scatter=m*(vec3(.07,.12,.19)+m*vec3(1.37,.68,.39));
+   sum+=scatter;
+   moment+=w*scatter.g;
  }
+ float centre=moment/max(sum.g,.00001);
  sum*=reach/float(N);
- float alignLight=max(dot(ray,irMoon),.0);
- float phaseMoon=.42+.81*pow(alignLight,4.);
+ float phaseMoon=max(dot(ray,irMoon),.0);
  float phaseLamp=max(dot(ray,normalize(irBulb-ro+vec3(.00001))),.0);
- float warmth=irPower.x*energy*(.37+.79*phaseLamp*phaseLamp);
- float cool=irPower.y*(1.-.65*wet);
- vec3 lightFog=sum.r*vec3(.042,.018,.0048)*warmth;
- lightFog+=sum.g*vec3(.0018,.0092,.023)*cool*phaseMoon;
- lightFog+=sum.b*vec3(.0013,.0045,.0085)*irPower.z*(1.-.25*wet);
+ float warmth=irPower.x*energy*(.31+.93*phaseLamp*phaseLamp);
+ float cool=irPower.y*(1.-.78*wet);
  float surfaceLum=dot(L,vec3(.2126,.7152,.0722));
- float body=1.-smoothstep(.043,.39,surfaceLum);
- // Conserve dark silhouettes and avoid a second bright core in front of windows.
- float limit=mix(.07,.86,smoothstep(.002,.054,surfaceLum));
- vec3 hue=max(L,vec3(.0));
- vec3 tint=hue/(.061+surfaceLum);
- vec3 scattered=lightFog*(.78+.22*min(tint,vec3(2.)));
- vec3 after=L*(1.-min(.109,.031*sum.r*energy+.021*sum.g+.009*sum.b));
- return after+scattered*(.24+.76*body)*limit;
+ vec3 tint=max(L,vec3(.0))/(.061+surfaceLum);
+ float density=0.;
+ if(sum.g>.0005){
+   float mid=a+reach*centre;
+   float delta=min(.24,reach*.18);
+   vec3 probe=ro+ray*mid;
+   float s=irShadow(probe)*.48+.26*(irShadow(probe+ray*delta)+irShadow(probe-ray*delta));
+   density=max(0.,sum.g*(1.-s*.88));
+ }
+ float moon=pow(phaseMoon,5.);
+ float halo=.24+phaseLamp*phaseLamp*.76;
+ vec3 local=sum.r*vec3(.053,.023,.0068)*0.680*warmth*(1.12);
+ vec3 beam=density*vec3(.003,.023,.052)*0.730*cool*(.47+moon*1.35)*(1.25);
+ vec3 haze=sum.b*vec3(.001,.004,.009)*(.73+.38*phaseMoon)*(1.-wet*.27);
+ float mixBand=sqrt(max(.0,sum.r*(sum.g+.65*sum.b)*warmth*cool));
+ vec3 midtone=vec3(.013,.0015,.0085)*mixBand;
+ float fog=clamp(.042*sum.r*energy+.021*density+.015*sum.b,.0,.14);
+ vec3 transmission=L*(1.-fog);
+ vec3 add=(local+beam+haze+midtone)*(.85+.15*min(tint,vec3(2.)));
+ float keep=.19+.81*smoothstep(.0012,.058,surfaceLum);
+ return transmission+add*keep*(1.-.79*smoothstep(.13,.74,surfaceLum));
 }
 
-uniform sampler2D tnLight;
+
+uniform sampler2D tnLight,vxBounce;
 vec3 tnIrradiance(vec3 rgb,vec3 p,float lampLevel,float wetness,float effects){
  const vec3 lo=vec3(-1.8300,-.13,-0.2400);
  const vec3 hi=vec3(2.9100,3.2500,6.0000);
@@ -6187,6 +6283,25 @@ vec3 tnIrradiance(vec3 rgb,vec3 p,float lampLevel,float wetness,float effects){
  vec3 dx=dFdx(p),dy=dFdy(p),axis=cross(dx,dy);
  vec3 n=axis*inversesqrt(max(dot(axis,axis),1.e-22));
  vec3 an=abs(n);
+  // Two close-range receivers. The last row stores local angular visibility:
+ // R lamp, G aperture, B near-field ambient. Reconstruct only at the support
+ // height; never project an outline onto the cat or the objects on the tray.
+ vec2 foot=(p.xz-vec2(1.06745,1.80009))/vec2(2.24,2.25);
+ vec2 tabletop=(p.xz-vec2(0.5,3.72))/vec2(1.04,0.76);
+ bool onTable=abs(p.y-(0.43800))<.027;
+ vec2 spot=onTable?tabletop:foot;
+ float dh=abs(p.y-(onTable?(0.43800):(0.00000)));
+ if(dh<.027&&n.y>.56&&all(greaterThan(spot,vec2(.0)))&&all(lessThan(spot,vec2(1.)))){
+   vec3 shade=texture2D(vxBounce,vec2((onTable?.5:0.)+spot.x*.5,.875+spot.y*.125)).rgb;
+   float coverage=(1.-smoothstep(.006,.026,dh))*smoothstep(.58,.93,n.y);
+   float warmth=clamp((rgb.r+.002)/(.008+rgb.r+rgb.b),.0,1.);
+   vec3 a=shade.r*vec3(.48,.33,.13)*lampLevel*(.18+.82*warmth);
+   vec3 b=shade.g*vec3(.15,.38,.53)*(1.-wetness*.48)*(1.-warmth*.76);
+   vec3 attenuate=(vec3(1.)-a)*(vec3(1.)-b)*(1.-.77*shade.b);
+   rgb*=mix(vec3(1.),attenuate,coverage*effects*(onTable?1.:.96));
+ }
+
+
  if(effects<=.001||any(lessThan(st,vec3(.001)))||any(greaterThan(st,vec3(.999))))return rgb;
  vec2 tile,uv; float t,r; bool rear=false;
  if(an.y>max(an.x,an.z)){
@@ -6248,6 +6363,25 @@ vec3 tnIrradiance(vec3 rgb,vec3 p,float lampLevel,float wetness,float effects){
  vec3 lightI=directionalI*vec3(.14,.37,.45)+bounceI*vec3(.61,.39,.18);
  ratio+=lightI*(.25+.75*contactI);
  fill+=vec3(.001,.011,.025)*directionalI*contactI;
+  // Eight depth-validated charts. R and B are diffuse first bounces from
+ // separately sampled sources. G is direct visibility of the finite moon.
+ if(visible>.001){
+   vec3 xr=texture2D(vxBounce,(tile+uv)/vec2(2.,4.)).rgb;
+   xr*=xr*vec3(1.,1.,1.);
+   float vis=xr.g*max(dot(n,irMoon),.0)*(1.-wetness*.87)*(1.-shadeI*.81);
+   float space=clamp(1.05-o*1.49,.12,1.);
+   float surface=smoothstep(.0008,.036,lum);
+   float lambert=space*(.38+.62*surface);
+   vec3 moonV=vec3(.012,.085,.168)*vis*0.600;
+   vec3 bounceV=xr.r*lampLevel*vec3(.040,.019,.004)+xr.b*(1.-wetness*.42)*vec3(.005,.041,.092);
+   vec3 dyeV=clamp((rgb+vec3(.03))/(.03+lum),vec3(.22),vec3(2.4));
+   vec3 reflectV=mix(vec3(.54),dyeV,.53);
+   fill+=(bounceV*lambert+moonV*(.33+.67*surface))*reflectV;
+   ratio+=vis*vec3(.14,.37,.52)+space*(xr.r*lampLevel*vec3(.22,.072,.013)+xr.b*vec3(.05,.13,.26));
+   ratio*=1.-.41*smoothstep(.067,.65,o);
+   fill*=1.-.68*smoothstep(.11,.59,o);
+ }
+
  return mix(rgb,rgb*ratio+fill,visible*body*effects);
 }
 void main(){
@@ -6467,6 +6601,91 @@ L*=mix(vec3(1.),vec3(.88,.884,.892),sky*smoothstep(.045,.215,lum));
 
 }
 L=mix(L,irScatter(L,start,pt,keyLight,weather),0.43);
+ // Calibrate practicals to each room and let the penumbra carry the cool return.
+ {
+ vec3 dl=pt-irBulb;
+ vec3 entry=vec3(0.96,1.21,0.61);
+ vec3 wp=pt-entry;
+ vec3 localLamp=dl*vec3(1.,.84,1.);
+ float radius=dot(localLamp,localLamp);
+ float cone=1./(1.+radius*1.84);
+ float indoor=1.-smoothstep(.17,1.18,-pt.z);
+ float distanceAway=smoothstep(.25,7.,-pt.z);
+ float bright=dot(L,vec3(.2126,.7152,.0722));
+ float energy=keyLight*cone*0.340*(1.140);
+ float orange=smoothstep(.02,.52,(L.r-L.b)/max(.028,L.r));
+ float blue=smoothstep(.02,.68,(L.b-L.r)/max(.025,L.b));
+ float warmCore=smoothstep(.08,.69,bright)*orange;
+ float skyWindow=exp(-dot(wp.xy*wp.xy,vec2(.61,.55))-.25*abs(wp.z));
+ vec3 glazing=vec3(.14,.66,1.)*0.530*skyWindow*indoor*(1.-.58*weather);
+ float shade=1.-smoothstep(.04,.31,bright);
+ float hot=keyLight*warmCore*0.370*(.3+.7*cone);
+ // The shadow side follows the opposite wall's temperature. Keep unmixed
+ // spectral highlights on the illuminated side of glass, wood and paper.
+ L*=1.-shade*vec3(.093,.102,.069)*indoor;
+ L*=1.+energy*vec3(.64,.36,.065)*(.28+.72*orange);
+ L+=energy*vec3(.060,.020,.0025)*(.11+.89*smoothstep(.001,.172,bright));
+ L*=1.+hot*vec3(.58,.27,.12);
+ L+=glazing*vec3(.021,.017,.024)*(.12+.88*blue)*(0.860);
+ L*=1.+glazing*blue*vec3(.11,.18,.23)*(0.860);
+ // Increase separation of distant scenery without changing the lunar disc.
+ float distant=distanceAway*(1.-smoothstep(.026,.216,bright));
+ L+=vec3(.0001,.008,.015)*distant*blue*(1.390);
+ vec3 narrow=texture2D(b1,v).rgb;
+ vec3 wider=texture2D(b3,v).rgb;
+ vec3 farBloom=texture2D(b4,v).rgb;
+ float redBleed=max(0.,wider.r-wider.b*.83);
+ float blueBleed=max(0.,wider.b-wider.r*.82);
+ vec3 diffusion=vec3(.091,.027,.002)*redBleed+vec3(.001,.024,.051)*blueBleed;
+ float edge=smoothstep(.024,.20,length(narrow-wider));
+ L+=(diffusion*.41+edge*(narrow*.026+wider*.019))*(1.-smoothstep(.46,2.1,bright));
+ float behind=dot(farBloom,vec3(.21,.72,.07));
+ L*=1.+.065*clamp((bright-behind)/(.025+behind),-.54,1.66);
+ 
+ }
+
+
+{
+ float leaf=smoothstep(.16,1.67,-pt.z)*(1.-smoothstep(6.6,16.,-pt.z));
+ float rainPath=leaf*(1.-smoothstep(.01,.27,pt.y));
+ L*=1.+vec3(.06,.13,.03)*leaf*(1.-smoothstep(.026,.19,lum));
+ L+=vec3(.001,.01,.024)*rainPath;
+ float hot=exp(-distance(pt,vec3(.39,.72,1.93))*1.72);
+ L*=1.-vec3(.21,.17,.14)*hot*keyLight;
+ L*=1.+vec3(.14,.22,.21)*exp(-abs(pt.x+1.77)*2.-abs(pt.z-2.11)*1.22);
+
+}
+ // Exterior extinction and low, broad pools of reflected skylight. Keep
+ // close leaves opaque, and preserve the brightness of emissive surfaces.
+ {
+ vec3 eyeRay=pt-start;
+ float pathLength=max(.001,length(eyeRay));
+ float outsideEye=1.-smoothstep(-2.37,.3,start.z);
+ float beyond=smoothstep(.22,1.52,-pt.z);
+ float farField=smoothstep(.47,6.45,pathLength);
+ float gardenV=1.-smoothstep(8.,18.,abs(pt.z));
+ float lateral=smoothstep(1.76,3.54,abs(pt.x))*(1.-smoothstep(.0,2.1,pt.z));
+ float nearGarden=max(beyond,lateral*outsideEye);
+ float airV=max(outsideEye*.78,nearGarden*.31);
+ float deep=1.-smoothstep(.018,.19,dot(L,vec3(.2126,.7152,.0722)));
+ float wetMix=1.-weather*.32;
+ float deltaV=clamp(.19*eyeRay.y/pathLength+.75,.0,1.);
+ vec3 skyFog=vec3(.0019,.0068,.0161)*deltaV*(0.600);
+ L+=airV*farField*skyFog*deep*(.79+.21*gardenV);
+ float grounded=1.-smoothstep(.09,.79,pt.y);
+ float soil=deep*nearGarden*grounded*gardenV;
+ float elevated=nearGarden*(1.-grounded)*gardenV;
+ float leaf=max(.0,L.g-.65*L.r);
+ float greenTone=smoothstep(.002,.026,leaf)*(1.-smoothstep(.004,.07,L.b-L.g));
+ float exposure=wetMix*(1.210);
+ L*=1.+elevated*deep*greenTone*exposure*vec3(.11,.24,.051);
+ L+=soil*vec3(.0009,.006,.008)*exposure*(.13+.87*smoothstep(.001,.036,L.g));
+  float bank=exp(-abs(pt.x-.61)*.71-abs(pt.z+2.22)*.68);
+ L+=vec3(.003,.014,.028)*bank*deep*wetMix;
+ L*=1.-.19*exp(-abs(pt.y-.68)*4.-abs(pt.x-.37)*3.3-abs(pt.z-1.91)*3.)*keyLight;
+
+ }
+
 c=max(vec3(.0),mix(c,L,strength));
  }
  vec3 film=ACESFilmicToneMapping(c);
@@ -6491,6 +6710,29 @@ film+=vec3(.002,.001,.001)*strength*smoothstep(.03,.24,l)*(1.-smoothstep(.26,1.,
  velvet+=vec3(.38,-.55,-.84)*gold*0.0270*smoothstep(.16,.71,tone);
  velvet=mix(vec3(dot(velvet,vec3(.2126,.7152,.0722))),velvet,0.9780);
  velvet*=mix(0.921,1.,smoothstep(.13,.51,tone));
+ {
+ // Hue-aware shoulder and toe at the final display transform.
+ float y=dot(velvet,vec3(.2126,.7152,.0722));
+ float density=1.-smoothstep(.015,.39,y);
+ float warm=smoothstep(.025,.39,velvet.r-velvet.b);
+ float blue=smoothstep(.032,.42,velvet.b-velvet.r);
+ float glow=smoothstep(.23,.71,y);
+ float shoulder=smoothstep(.63,.98,y);
+ float mid=smoothstep(.032,.26,y)*(1.-smoothstep(.41,.89,y));
+ vec3 stock=velvet;
+ float lightFall=smoothstep(.135,.62,y)*(1.-smoothstep(.66,.97,y));
+ stock*=1.-lightFall*(0.171*warm+0.082*blue)*.36-0.017*mid;
+ stock*=1.-density*vec3(.143,.126,.112);
+ stock+=vec3(.0014,.0032,.0061)*density;
+ stock*=1.+warm*vec3(.045,.018,-.028)*mid;
+ stock*=1.+blue*vec3(-.073,.033,.039)*mid;
+ stock+=warm*glow*vec3(.032,.014,-.028)*(1.-shoulder);
+ stock+=blue*glow*vec3(.002,.014,.013)*(1.-shoulder);
+ vec3 over=max(stock-.81,vec3(0.));
+ stock=min(stock,vec3(.81))+over/(1.+3.*over);
+ velvet=clamp(stock,vec3(0.),vec3(1.));
+ }
+
 gl_FragColor.rgb=mix(val,velvet,strength);
  }
  }`.replace("varying_unused","")),g=new st,b=[],E=[];for(let F=0;F<636;F++){let N=F<75,B=F>607;b.push(N?.37+(n()-.5)*1.58:n()*5.6-2.8,n()*2.9,B?-n()*2.3-.24:N?1.23+n()*1.42:n()*4.86+.04),E.push(n()*6.28,n(),B?1:0)}g.setAttribute("position",new Ye(b,3)),g.setAttribute("seed",new Ye(E,3));let w=new ts(g,new bt({uniforms:A,depthWrite:!1,transparent:!0,blending:qn,vertexShader:`
@@ -6513,7 +6755,7 @@ gl_FragColor.rgb=mix(val,velvet,strength);
  gl_Position=projectionMatrix*mv;
  gl_PointSize=clamp((1.9+k*5.2+blink*4.)*resolution.y/810.*3.55/max(.7,z),1.5,26.);
  }`,fragmentShader:`varying vec3 tint;
- void main(){vec2 p=gl_PointCoord*2.-1.;float d=dot(p,p);float a=exp(-d*19.)+.122*exp(-d*4.);gl_FragColor=vec4(tint,a);}`}));w.frustumCulled=!1,w.renderOrder=5,e.add(w);function P(F,N){m.material=F,i.setRenderTarget(N),i.render(M,p)}function I(F,N,B,G=!1){A.source.value=F.texture,A.delta.value.set(B?1.12/N.width:0,B?0:1.12/N.height),A.stepMode.value=+G,P(T,N)}let O=0,C=0;return function(N,B,G,D,z,H){let re=i.domElement.width,_e=i.domElement.height;if((re!==O||_e!==C)&&(O=re,C=_e,o.samples=f(re*_e),A.softEdge.value=o.samples>0?0:1,o.setSize(re,_e),A.resolution.value.set(re,_e),v.forEach((te,le)=>te.forEach(ve=>ve.setSize(Math.max(1,re>>le+1),Math.max(1,_e>>le+1))))),A.lamp.value=B,A.time.value=N,A.rain.value=G,A.pet.value=D,A.strength.value=z,w.visible=!H&&z>0,H||z===0){i.setRenderTarget(null),i.render(e,t);return}i.setRenderTarget(o),i.render(e,t);let W=o;for(let[te,le]of v)I(W,le,!0,W===o),I(le,te,!1),W=te;P(y,null)}}var Rt={moon:2.917,garden:1.264,flame:3.148,fill:.95,ambientLit:.691,ambientDark:1.343,backLit:.764,backDark:.456,windowLit:.624,windowDark:.243,bedLit:.212,bedDark:1.266,rimLit:.938,rimDark:.215,flameX:.37,flameY:.68,flameZ:1.91,fillX:-.59,fillY:.685,fillZ:1.734,bounceX:-1.19,bounceY:.954,bounceZ:1.933};function Zf(i,e){let t=new Set;e.traverse(n=>{let s=n.material;if(!n.isMesh||!s?.isMeshStandardMaterial||s.transparent||s.vertexColors||t.has(s))return;t.add(s);let r=s.onBeforeCompile,o=s.customProgramCacheKey();s.customProgramCacheKey=()=>o+"-reflected-02",s.onBeforeCompile=function(a,l){r.call(this,a,l),a.uniforms.bounceEnergy={value:i.illumination},a.fragmentShader=`uniform vec2 bounceEnergy;
+ void main(){vec2 p=gl_PointCoord*2.-1.;float d=dot(p,p);float a=exp(-d*19.)+.122*exp(-d*4.);gl_FragColor=vec4(tint,a);}`}));w.frustumCulled=!1,w.renderOrder=5,e.add(w);function P(F,N){m.material=F,i.setRenderTarget(N),i.render(M,p)}function I(F,N,B,G=!1){A.source.value=F.texture,A.delta.value.set(B?1.12/N.width:0,B?0:1.12/N.height),A.stepMode.value=+G,P(T,N)}let O=0,C=0;return function(N,B,G,D,z,H){let re=i.domElement.width,_e=i.domElement.height;if((re!==O||_e!==C)&&(O=re,C=_e,o.samples=f(re*_e),A.softEdge.value=o.samples>0?0:1,o.setSize(re,_e),A.resolution.value.set(re,_e),v.forEach((te,le)=>te.forEach(ve=>ve.setSize(Math.max(1,re>>le+1),Math.max(1,_e>>le+1))))),A.lamp.value=B,A.time.value=N,A.rain.value=G,A.pet.value=D,A.strength.value=z,w.visible=!H&&z>0,H||z===0){i.setRenderTarget(null),i.render(e,t);return}i.setRenderTarget(o),i.render(e,t);let W=o;for(let[te,le]of v)I(W,le,!0,W===o),I(le,te,!1),W=te;window.vxResolve(o,t,y,P,"base",false);P(y,null)}}var Rt={moon:2.917,garden:1.264,flame:3.148,fill:.95,ambientLit:.691,ambientDark:1.343,backLit:.764,backDark:.456,windowLit:.624,windowDark:.243,bedLit:.212,bedDark:1.266,rimLit:.938,rimDark:.215,flameX:.37,flameY:.68,flameZ:1.91,fillX:-.59,fillY:.685,fillZ:1.734,bounceX:-1.19,bounceY:.954,bounceZ:1.933};function Zf(i,e){let t=new Set;e.traverse(n=>{let s=n.material;if(!n.isMesh||!s?.isMeshStandardMaterial||s.transparent||s.vertexColors||t.has(s))return;t.add(s);let r=s.onBeforeCompile,o=s.customProgramCacheKey();s.customProgramCacheKey=()=>o+"-reflected-02",s.onBeforeCompile=function(a,l){r.call(this,a,l),a.uniforms.bounceEnergy={value:i.illumination},a.fragmentShader=`uniform vec2 bounceEnergy;
 `+a.fragmentShader.replace("#include <opaque_fragment>",`
     vec3 locB=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
     vec3 normalB=inverseTransformDirection(normal,viewMatrix);
