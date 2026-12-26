@@ -1329,7 +1329,7 @@ controls(false);
 home.tabIndex=-1;
 function sendTo(frame,msg){frame?.contentWindow?.postMessage('tn:'+msg,parentOrigin)}
 function pressed(el,v){el.setAttribute('aria-pressed',String(v))}
-function thumb(k,three){return three?'night-covers/'+k+'.jpg?v=2':k+'/thumb.jpg'}
+function thumb(k,three){return three?'night-covers/'+k+'.jpg?v=3':k+'/thumb.jpg'}
 function sync3(){
  $('#version3').hidden=!started||!C;
  $('#version3 span').textContent=t('night.original');
@@ -1349,7 +1349,7 @@ function managePreview(){
    preview=document.createElement('iframe');preview.tabIndex=-1;preview.inert=true;
    preview.dataset.key=featured;preview.dataset.lang=LANG;
    preview.allowFullscreen=true;preview.allow='accelerometer; gyroscope';
-   preview.src='./scene-'+featured+'.html?'+new URLSearchParams({preview:'1',lang:LANG,v:'night7',original:t('night.original'),rooms:t('ui.rooms')});
+   preview.src='./scene-'+featured+'.html?'+new URLSearchParams({preview:'1',lang:LANG,v:'ember1',original:t('night.original'),rooms:t('ui.rooms')});
    $('#slides').append(preview)
  },260)
 }
@@ -1564,7 +1564,7 @@ function load3(k,candidate){
  }
  frame3=document.createElement('iframe');frame3.title=$('#waitTitle3').textContent;frame3.allowFullscreen=true;
  frame3.allow='accelerometer; gyroscope';frame3.inert=true;
- frame3.src='./scene-'+k+'.html?'+new URLSearchParams({v:'night7',original:t('night.original'),rooms:t('ui.rooms'),lang:LANG});
+ frame3.src='./scene-'+k+'.html?'+new URLSearchParams({v:'ember1',original:t('night.original'),rooms:t('ui.rooms'),lang:LANG});
  const pending=frame3;
  pending.addEventListener('load',()=>{
    // A missing scene HTML may return the site's index (SPA fallback).
