@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="de" data-locale="de">
+<head>
+<base href="/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d16">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Stille Nacht">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<title>Stille Nacht — Interaktive Räume zum Einschlafen und Entspannen</title>
+<meta name="description" content="Entdecke zehn nächtliche Orte zum Einschlafen. Sieh dich in 3D um, dimme das Licht, streichle die weiße Katze und stelle den Schlaftimer ein.">
+<link rel="canonical" href="https://tihaya.app/de/">
+<link rel="alternate" hreflang="ru" href="https://tihaya.app/">
+<link rel="alternate" hreflang="uk" href="https://tihaya.app/uk/">
+<link rel="alternate" hreflang="en" href="https://tihaya.app/en/">
+<link rel="alternate" hreflang="es" href="https://tihaya.app/es/">
+<link rel="alternate" hreflang="pt" href="https://tihaya.app/pt/">
+<link rel="alternate" hreflang="fr" href="https://tihaya.app/fr/">
+<link rel="alternate" hreflang="de" href="https://tihaya.app/de/">
+<link rel="alternate" hreflang="ja" href="https://tihaya.app/ja/">
+<link rel="alternate" hreflang="ko" href="https://tihaya.app/ko/">
+<link rel="alternate" hreflang="zh" href="https://tihaya.app/zh/">
+<link rel="alternate" hreflang="x-default" href="https://tihaya.app/">
+<meta property="og:url" content="https://tihaya.app/de/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stille Nacht">
+<meta property="og:title" content="Stille Nacht — Interaktive Räume zum Einschlafen und Entspannen">
+<meta property="og:description" content="Entdecke zehn nächtliche Orte zum Einschlafen. Sieh dich in 3D um, dimme das Licht, streichle die weiße Katze und stelle den Schlaftimer ein.">
+<meta property="og:image" content="https://tihaya.app/night-covers/jp.jpg?v=3">
+<meta property="og:image:alt" content="Das japanische Haus">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","name":"Stille Nacht","inLanguage":"de","url":"https://tihaya.app/de/","description":"Entdecke zehn nächtliche Orte zum Einschlafen. Sieh dich in 3D um, dimme das Licht, streichle die weiße Katze und stelle den Schlaftimer ein.","image":"https://tihaya.app/night-covers/jp.jpg?v=3","@type":"WebApplication","applicationCategory":"LifestyleApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M15.5 3.2A9 9 0 1 0 20.8 15 7.2 7.2 0 0 1 15.5 3.2z' fill='%23ffb766'/%3E%3C/svg%3E">
+
+
+<link rel="stylesheet" href="night-ui/fonts.css?v=1">
+<style>
+/* Layout: a scrolling home page (hero, rooms, how, tips, breathing, pay) over a full-bleed night scene; quiet glass controls at the edges. One deliberately dark look: it is a bedtime site. */
+:root{
+  --night:#0b0d16;
+  --night-2:#11131f;
+  --ink:#f2e4cf;
+  --dim:#b3a38e;
+  --mute:#7d7266;
+  --lamp:#ffb766;
+  --lamp-soft:rgba(255,183,102,.08);
+  --on-lamp:#1b120c;
+  --glass:rgba(22,17,24,.6);
+  --glass-hi:rgba(40,30,34,.78);
+  --line:rgba(255,214,170,.16);
+  --line-hi:rgba(255,183,102,.5);
+  --veil:rgba(8,9,15,.94);
+  --display:"Spectral",Georgia,"Times New Roman",serif;
+  --body:"Nunito",system-ui,-apple-system,"Segoe UI","Hiragino Sans","Apple SD Gothic Neo","PingFang SC","Microsoft YaHei",sans-serif;
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--night);color:var(--ink);font-family:var(--body)}
+canvas#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+button,select{font-family:var(--body)}
+:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
+.tag{position:fixed;left:16px;top:calc(14px + env(safe-area-inset-top,0px));pointer-events:none;display:grid;gap:2px;transition:opacity 1.2s;max-width:calc(100% - 200px)}
+.tag b{font-family:var(--display);font-style:italic;font-weight:400;font-size:22px;letter-spacing:.01em}
+.tag span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.pill{font:600 13px/1 var(--body);color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:10px 15px;cursor:pointer;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:background .3s,border-color .3s,color .3s;display:inline-flex;align-items:center;gap:7px}
+.pill:hover{background:var(--glass-hi)}
+.pill[aria-pressed="true"]{border-color:var(--line-hi);color:var(--lamp)}
+.pill svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#rooms{position:fixed;right:16px;top:calc(14px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:8px;transition:opacity 1.2s}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));transition:opacity 1.2s}
+.chrome.idle{opacity:0!important}
+.arrow{position:fixed;top:50%;transform:translateY(-50%);width:44px;height:64px;display:grid;place-items:center;background:none;border:0;color:var(--ink);opacity:.55;cursor:pointer;transition:opacity .4s}
+.arrow:hover{opacity:1}
+.arrow svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6}
+#prev{left:6px}#next{right:6px}
+#timerBtn{font-variant-numeric:tabular-nums}
+#timerBtn .ring{width:14px;height:14px}
+#timerBtn.on{border-color:var(--line-hi);color:var(--lamp)}
+[data-k="rain"][data-lv="1"] .lbl::after{content:" ●○○"}[data-k="rain"][data-lv="2"] .lbl::after{content:" ●●○"}[data-k="rain"][data-lv="3"] .lbl::after{content:" ●●●"}[data-k="rain"] .lbl::after{font-size:.6em;letter-spacing:.05em;vertical-align:.12em}#fsBtn[hidden]{display:none}#fsBtn .exit{display:none}#fsBtn[aria-pressed="true"] .exit{display:inline}#fsBtn[aria-pressed="true"] .enter{display:none}#muteBtn .off{display:none}#muteBtn[aria-pressed="false"] .on{display:none}#muteBtn[aria-pressed="false"] .off{display:inline}
+#timerMenu{position:fixed;bottom:calc(64px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--glass-hi);border:1px solid var(--line);
+  border-radius:16px;padding:14px;display:grid;gap:10px;width:min(320px,calc(100% - 32px));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#timerMenu p{margin:0;color:var(--dim);font-size:13px;line-height:1.5}
+#timerMenu .opts{display:flex;flex-wrap:wrap;gap:6px}
+#timerMenu .opts button{flex:1 1 auto;justify-content:center}
+#timerMenu .cancel{background:none;border:0;color:var(--dim);font:600 13px var(--body);cursor:pointer;justify-self:start;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
+#hint{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font-size:13px;color:var(--dim);
+  pointer-events:none;transition:opacity 1.5s;text-align:center;width:max-content;max-width:calc(100% - 32px)}
+#tip{position:fixed;pointer-events:none;font:600 12px var(--body);color:var(--ink);background:var(--glass);border:1px solid var(--line);
+  padding:5px 9px;border-radius:8px;transform:translate(14px,-28px);opacity:0;transition:opacity .2s;white-space:nowrap}
+#toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--glass-hi);border:1px solid var(--line);
+  border-radius:999px;padding:9px 16px;font-size:13px;color:var(--ink);opacity:0;transition:opacity .5s;pointer-events:none;max-width:calc(100% - 32px);text-align:center;z-index:9}
+#fade{position:fixed;inset:0;background:var(--night);opacity:1;pointer-events:none;transition:opacity .6s;display:grid;place-items:center;z-index:4}
+#fade span{color:var(--dim);font-size:13px;opacity:0;transition:opacity .4s}
+#fade.loading span{opacity:1}
+#black{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:5}
+#black.on{pointer-events:auto;cursor:pointer}
+.veil{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(40,26,20,.55),var(--veil));z-index:6;overflow-y:auto;padding:calc(28px + env(safe-area-inset-top,0px)) 16px calc(28px + env(safe-area-inset-bottom,0px))}
+.veil .in{max-width:1240px;margin:0 auto;display:grid;gap:18px}
+.amounts{display:flex;flex-wrap:wrap;gap:8px}
+.amounts button{font:600 13px var(--body);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:9px 16px;cursor:pointer}
+.amounts button:hover{border-color:var(--line-hi)}
+.payNote{margin:0;color:var(--dim);font-size:13px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (min-width:760px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1100px){.grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.card{text-decoration:none;display:grid;gap:8px;align-content:start;text-align:left;background:none;border:0;padding:0;color:var(--ink);cursor:pointer;min-width:0}
+.card .ph{aspect-ratio:16/9;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#120f16;max-width:100%}
+.card img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s,filter .6s;filter:saturate(.9) brightness(.92)}
+.card:hover img,.card:focus-visible img{transform:scale(1.04);filter:none}
+.card b{font:italic 400 18px/1.15 var(--display)}
+.card span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.card i{font-style:normal;font-size:12px;line-height:1.45;color:var(--mute)}
+.card.cur .ph{border-color:var(--line-hi)}
+.card .t{display:grid;gap:4px}
+.close{justify-self:end;background:none;border:1px solid var(--line);color:var(--ink);border-radius:999px;width:38px;height:38px;cursor:pointer;font-size:18px;flex:none}
+.wake{display:grid;place-items:center}
+.wake .box{width:min(400px,100%);display:grid;gap:14px;text-align:center;justify-items:center}
+.wake h2{font:italic 300 36px/1.1 var(--display);margin:0}
+.wake p{margin:0;color:var(--dim);line-height:1.6;font-size:14px}
+.primary{font:700 14px var(--body);color:var(--on-lamp);background:var(--lamp);border:0;border-radius:999px;padding:13px 26px;cursor:pointer}
+.ghost{font:600 14px var(--body);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:12px 22px;cursor:pointer}
+.ghost:hover{border-color:var(--line-hi)}
+
+/* ---------- home ---------- */
+.home{padding:0;background:var(--night)}
+.home.live{background:transparent}
+.top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:16px;padding:calc(12px + env(safe-area-inset-top,0px)) 20px 12px;
+  background:linear-gradient(rgba(11,13,22,.85),rgba(11,13,22,.55));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,214,170,.07)}
+.brand{display:flex;align-items:center;gap:9px;font:italic 400 20px/1 var(--display);color:var(--ink);text-decoration:none;white-space:nowrap;background:none;border:0;cursor:pointer;padding:0}
+.brand svg{width:22px;height:22px;flex:none}
+.nav{display:flex;gap:4px;margin:0 auto;overflow-x:auto;scrollbar-width:none}
+.nav a{color:var(--dim);text-decoration:none;font-size:14px;padding:8px 12px;border-radius:999px;white-space:nowrap}
+.nav a:hover{color:var(--ink);background:rgba(255,214,170,.06)}
+.langSel{appearance:none;-webkit-appearance:none;font:600 13px var(--body);color:var(--ink);background:var(--glass) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23b3a38e' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 12px center/10px;
+  border:1px solid var(--line);border-radius:999px;padding:9px 30px 9px 14px;cursor:pointer}
+.langSel option{background:#1a1520;color:var(--ink)}
+.hero{position:relative;min-height:min(82vh,780px);display:grid;align-items:end;padding:0 20px 56px;overflow:hidden;margin-top:-66px;padding-top:110px}
+.slides{position:absolute;inset:0;z-index:-1}
+.slides iframe{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;border:0;opacity:0;transition:opacity 1s ease}.slides iframe.on{opacity:1}
+.slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 2.4s ease;transform:scale(1.06);filter:saturate(.9) brightness(.8)}
+.slides img.on{opacity:1;animation:drift 16s linear forwards}
+@keyframes drift{from{transform:scale(1.06) translateX(0)}to{transform:scale(1.12) translateX(-1.5%)}}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(11,13,22,.25) 0%,rgba(11,13,22,.15) 35%,rgba(11,13,22,.85) 82%,var(--night) 100%)}
+.home.live .slides{display:none}
+.heroIn{max-width:1100px;margin:0 auto;width:100%;display:grid;gap:16px;justify-items:start}
+.hero h1{font:italic 300 clamp(48px,10vw,104px)/.95 var(--display);margin:0;text-shadow:0 2px 30px rgba(0,0,0,.5)}
+.hero p.lead{margin:0;color:var(--ink);opacity:.86;line-height:1.6;max-width:54ch;font-size:clamp(15px,2vw,18px);text-shadow:0 1px 12px rgba(0,0,0,.6)}
+.hero .ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.hero small{color:var(--dim);font-size:12px}
+.morning{border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:10px;background:rgba(20,16,22,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);max-width:520px}
+.morning b{font-family:var(--display);font-style:italic;font-weight:400;font-size:22px}
+.morning p{margin:0;color:var(--dim);font-size:14px;line-height:1.5}
+.band{background:var(--night);padding:72px 20px}
+.band.alt{background:var(--night-2)}
+.wrap{max-width:1100px;margin:0 auto;display:grid;gap:28px}
+@media (min-width:1100px){.band.wide .wrap{max-width:1240px}}
+.sh{display:grid;gap:10px;max-width:62ch}
+.sh h2{font:italic 300 clamp(34px,5vw,48px)/1.05 var(--display);margin:0}
+.sh p{margin:0;color:var(--dim);line-height:1.65}
+.steps{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));counter-reset:s}
+.step{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:8px}
+.step b{font:italic 400 22px/1.2 var(--display)}
+.step b::before{counter-increment:s;content:counter(s);display:inline-block;color:var(--lamp);margin-right:10px;font-style:normal;font-size:15px;font-family:var(--body);font-weight:700}
+.step p{margin:0;color:var(--dim);line-height:1.6;font-size:15px}
+.tips{columns:3 290px;column-gap:14px}
+.tipc{break-inside:avoid;margin:0 0 14px;border:1px solid var(--line);border-radius:14px;padding:18px 18px 20px;display:grid;gap:8px;background:linear-gradient(160deg,var(--lamp-soft),transparent 60%)}
+.tipc span{font:600 13px/1.4 var(--body);color:var(--lamp);opacity:.85}
+.tipc b{font:italic 400 22px/1.2 var(--display)}
+.tipc p{margin:0;color:var(--dim);line-height:1.65;font-size:14.5px}
+.notes{columns:3 280px;column-gap:14px}
+.note-i{break-inside:avoid;margin:0 0 14px;padding:16px 18px;border-radius:14px;background:rgba(255,214,170,.04);border:1px solid rgba(255,214,170,.1);display:grid;gap:10px}
+.note-i p{margin:0;font:italic 300 18px/1.5 var(--display);color:var(--ink);white-space:pre-line}
+.note-i p::before{content:"“";color:var(--lamp);margin-right:2px}.note-i p::after{content:"”";color:var(--lamp)}
+.note-i small{color:var(--mute);font-size:12px}
+.nform{display:grid;gap:10px;max-width:640px}
+.nform textarea{font:15px/1.55 var(--body);color:var(--ink);background:rgba(255,214,170,.04);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:96px;resize:vertical}
+.nform textarea:focus{outline:none;border-color:var(--line-hi)}
+.nform .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.nform .msg{color:var(--dim);font-size:13px}
+.mod{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:10px}
+.mod p{margin:0;font-size:14px;line-height:1.5;white-space:pre-line}
+.mod small{color:var(--mute);font-size:12px}
+.mod .row{display:flex;gap:8px;flex-wrap:wrap}
+.mod button{font:600 12px var(--body);border-radius:999px;padding:7px 12px;cursor:pointer;border:1px solid var(--line);background:none;color:var(--ink)}
+.mod button.ok{background:var(--lamp);color:var(--on-lamp);border-color:var(--lamp)}
+.note{margin:0;color:var(--mute);font-size:13px;line-height:1.6;max-width:80ch;border-left:2px solid var(--line);padding-left:14px}
+.breatheRow{display:grid;gap:36px;align-items:center}
+@media (min-width:820px){.breatheRow{grid-template-columns:1fr 1fr}}
+.bw{display:grid;justify-items:center;gap:18px}
+.orbBox{width:min(280px,72vw);aspect-ratio:1;display:grid;place-items:center;position:relative}
+.orbBox::before{content:"";position:absolute;inset:0;border-radius:50%;border:1px dashed rgba(255,214,170,.18)}
+.orb{width:100%;aspect-ratio:1;border-radius:50%;transform:scale(.5);
+  background:radial-gradient(circle at 50% 45%,rgba(255,214,160,.95),rgba(255,170,90,.55) 38%,rgba(255,140,60,.12) 66%,transparent 72%);
+  box-shadow:0 0 80px rgba(255,160,80,.25);will-change:transform}
+.orbTxt{position:absolute;display:grid;justify-items:center;gap:2px;text-align:center;pointer-events:none}
+.orbTxt b{font:italic 400 26px/1 var(--display);color:var(--on-lamp)}
+.orbTxt span{font:700 30px/1 var(--body);color:var(--on-lamp);font-variant-numeric:tabular-nums}
+.bw .round{color:var(--dim);font-size:13px;min-height:1.3em;margin:0}
+.payBox{display:grid;gap:14px;justify-items:start}
+.foot{background:var(--night);padding:28px 20px calc(36px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,214,170,.07)}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;color:var(--mute);font-size:13px}
+.foot button{background:none;border:0;color:var(--dim);font:600 13px var(--body);cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:0}
+#breatheOv{position:fixed;inset:0;z-index:7;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 50%,rgba(20,14,12,.55),rgba(6,7,12,.9));padding:16px}
+#breatheOv .bw{width:min(420px,100%)}
+#breatheOv .close{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));right:16px}
+
+/* ---------- stats (owner only) ---------- */
+.stats{background:rgba(8,9,15,.97)}
+.stats .in{max-width:1100px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:4px}
+.kpi b{font:700 26px/1 var(--body);font-variant-numeric:tabular-nums}
+.kpi span{color:var(--dim);font-size:12px}
+.panels{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+.panel{border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:8px;align-content:start}
+.panel h3{margin:0 0 4px;font:italic 400 20px var(--display)}
+.brow{display:grid;grid-template-columns:minmax(0,9em) 1fr auto;gap:8px;align-items:center;font-size:13px}
+.brow .l{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow .bar{height:8px;border-radius:4px;background:rgba(255,214,170,.08);overflow:hidden}
+.brow .bar i{display:block;height:100%;background:var(--lamp);opacity:.8;border-radius:4px}
+.brow .v{font-variant-numeric:tabular-nums;color:var(--ink)}
+.stats .head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.stats .head h2{font:italic 300 clamp(32px,6vw,44px)/1 var(--display);margin:0;margin-right:auto}
+.stats .head p{margin:0;color:var(--dim);font-size:13px;width:100%}
+
+@media (max-width:560px){#bar{gap:6px}.pill{padding:9px 11px;font-size:12px}#bar .pill .lbl{display:none}#bar [data-k] .lbl{display:inline}#hint{bottom:calc(122px + env(safe-area-inset-bottom,0px))}.arrow{display:none}#rooms .lbl{display:none}
+  .nav{display:none}.top{justify-content:space-between}.band{padding:56px 16px}.hero{padding:96px 16px 44px}.tag{max-width:calc(100% - 130px)}}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation:none!important}}
+</style>
+<style>
+.mode3{display:inline-flex;align-items:center;padding:3px;border-radius:28px;background:#0d1421dd;border:1px solid #fff3;backdrop-filter:blur(14px);color:#fff3dd;box-sizing:border-box;pointer-events:auto}
+.mode3[hidden]{display:none}
+.mode3 button,.mode3 span{box-sizing:border-box;display:inline-flex;gap:6px;align-items:center;justify-content:center;min-height:34px;padding:0 12px;border:0;border-radius:24px;font:700 13px/1 Nunito,system-ui;color:inherit;white-space:nowrap;letter-spacing:0;background:transparent;width:auto}
+.mode3 span{background:#ffdfaa20;color:#ffdb9e}
+.mode3 button{cursor:pointer;min-width:48px}
+.mode3 button:hover,.mode3 button:focus-visible{background:#ffffff17;color:#ffe1ab}
+.mode3 svg{height:16px;width:16px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linejoin:round}
+@media(max-width:560px){.mode3 button,.mode3 span{padding:0 9px;font-size:12px;gap:4px}}
+@media(max-width:370px){.mode3 svg{display:none}.mode3 button,.mode3 span{padding:0 7px}}
+
+#version3{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);transition:opacity 1s}
+#version3.idle{pointer-events:none}
+@media(max-width:780px){#version3{left:14px;transform:none;top:calc(75px + env(safe-area-inset-top,0px))}.tag{max-width:calc(100% - 165px)}}
+.card .ph{position:relative}.has3 .ph:after{content:"3D";position:absolute;top:8px;right:8px;font:700 12px var(--body);border:1px solid #ffe6bf40;background:#09101ace;color:#ffdda0;padding:3px 9px;border-radius:18px}
+#viewer3{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;color:#ffdfac;background:#080e19;padding:0;border:0;margin:0}
+#viewer3 iframe{width:100%;height:100%;border:0;display:block}
+#wait3{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:22px;background:#090f1c;font:italic 24px var(--display)}
+#wait3[hidden]{display:none}
+</style><style>
+#writeUs{color:#eac18b;min-height:44px}
+#letter{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(440px,92vw);max-height:90dvh;overflow:auto;background:radial-gradient(ellipse at 4% 0%,#36262a,transparent 58%),#151622;border:1px solid var(--line);border-radius:24px;padding:clamp(20px,5vw,32px);color:var(--ink);font:16px/1.5 var(--body);box-shadow:0 20px 70px #0007}
+#letter::backdrop{background:#050610b8;backdrop-filter:blur(6px)}
+#letter h2{font:400 27px/1.2 var(--display);margin:0 32px 22px 0}
+#letter button{background:none;color:var(--ink);border:0;cursor:pointer;font:600 15px var(--body);padding:0;min-height:44px}
+#letter #dismissLetter{position:absolute;right:9px;top:10px;width:44px;font:26px var(--body)}
+#letter textarea{display:block;box-sizing:border-box;width:100%;margin:7px 0 0;resize:vertical;min-height:100px;padding:12px 14px;line-height:1.55;border-radius:14px;background:#0b0c16a8;color:var(--ink);border:1px solid #ffffff36;font:16px/1.55 var(--body)}
+#letter :focus-visible{outline:2px solid #ffc988;outline-offset:3px}
+#letter p,#letter output{color:#c7bbaf;font:14px/1.5 var(--body);margin:10px 0 18px}
+#letter output{display:block;text-align:right;margin:4px 0 0}
+#letter #prepareLetter{width:100%;background:#ffcf94;border-radius:23px;color:#271a18;font-weight:700}
+#letter .address{margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:0 12px;flex-wrap:wrap;font-size:14px;user-select:text}
+#letter #copyLetter{color:#ffcf94;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+</style><style>#progress3{width:min(224px,61vw);height:4px;border-radius:4px;background:#a7bce42b;box-shadow:0 0 0 1px #e6ecff09}#progress3 i{display:block;width:4%;height:100%;border-radius:4px;background:linear-gradient(90deg,#afa6ac,#f9d8a1 82%,#fff0d6);box-shadow:0 0 11px #ffd19666;transition:width .23s ease-out}#load #progress3{margin-top:17px}#load small{max-width:85vw;text-align:center}@media(prefers-reduced-motion:reduce){#progress3 i{transition:none}}</style><link rel="stylesheet" href="night-ui/theme.css?v=3"><style>#rooms #homeBtn{display:inline-flex;align-items:center;gap:7px;min-height:40px;min-width:40px;justify-content:center}#rooms #homeBtn svg{width:17px;height:17px}#rooms #homeBtn:hover{color:#ffd39e}#rooms #roomsBtn{min-height:40px;min-width:40px}#close3.orbBtn{display:flex;align-items:center;justify-content:center;width:auto;gap:8px;padding:0 15px;font:600 14px var(--body);color:var(--ink)}#close3.orbBtn svg{width:19px}</style><noscript><style>#motion,#mobileMenu,.catalogOptions,.hero .ctas,.heroFoot,.localeMark,#s-breathe,#s-notes,#s-pay,#s-tips,#s-how,#writeUs{display:none!important}.slides{background:center/cover url('/night-covers/jp.jpg?v=3')}</style></noscript>
+</head>
+<body>
+
+
+<canvas id="scene" tabindex="0" data-ia="ui.sceneLabel"></canvas>
+<div class="tag chrome" id="tag"><b id="tTitle"></b><span id="tTag"></span></div>
+<div class="mode3 chrome" id="version3" hidden><span>Оригинал</span><button id="open3"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 1 18 5.5V14.5L10 19 2 14.5V5.5Z M2 5.5 10 10 18 5.5 M10 10V19"/></svg>3D</button></div><dialog id="viewer3" aria-labelledby="waitTitle3"><div id="wait3">
+  <div class="loadingInner">
+    <div id="waitTitle3"></div>
+    <div id="progress3" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="4" aria-labelledby="waitTitle3"><i></i></div>
+    <div id="waitStatus" role="status"></div>
+    <div class="alternatives"><button id="retry3" class="primary" data-i="night.retry" hidden>Erneut versuchen</button><button class="ghost" id="cancel3" data-i="night.original">Original</button></div>
+  </div>
+  <button id="close3" class="orbBtn" data-ia="ui.home"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10.1 12 3l9 7.1v9.1a1.8 1.8 0 0 1-1.8 1.8H15v-7H9v7H4.8A1.8 1.8 0 0 1 3 19.2Z"/></svg><span data-i="ui.home">Startseite</span></button>
+</div></dialog><div id="rooms" class="chrome">
+  <button class="pill" id="homeBtn" data-ia="ui.home"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10.1 12 3l9 7.1v9.1a1.8 1.8 0 0 1-1.8 1.8H15v-7H9v7H4.8A1.8 1.8 0 0 1 3 19.2Z"/></svg><span class="lbl" data-i="ui.home">Startseite</span></button>
+  <button class="pill" id="roomsBtn" aria-haspopup="dialog"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="5" height="5" rx="1.2"/><rect x="9.5" y="1.5" width="5" height="5" rx="1.2"/><rect x="1.5" y="9.5" width="5" height="5" rx="1.2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.2"/></svg><span class="lbl" data-i="ui.rooms">Zimmer</span></button>
+</div>
+<button class="arrow chrome" id="prev" data-ia="ui.prevRoom"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button>
+<button class="arrow chrome" id="next" data-ia="ui.nextRoom"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>
+<div id="hint"></div>
+<div id="tip"></div>
+<div id="toast" role="status"></div>
+<nav id="bar" class="chrome" data-ia="ui.sceneControls">
+  <button class="pill" data-k="lamp" aria-pressed="true"><span class="lbl" id="lampLbl">Лампа</span></button>
+  <button class="pill" data-k="tv" aria-pressed="false"><span class="lbl" data-i="ui.tv">Fernseher</span></button>
+  <button class="pill" data-k="rain" aria-pressed="false"><span class="lbl" data-i="ui.rain">Regen</span></button>
+  <button class="pill" id="breatheBtn"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><circle cx="8" cy="8" r="2.8"/></svg><span class="lbl" data-i="ui.breathe">Atmung</span></button>
+  <button class="pill" id="timerBtn" aria-haspopup="true" aria-expanded="false"><svg class="ring" viewBox="0 0 16 16" aria-hidden="true" style="stroke-linecap:butt"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="1.5"/><circle id="ringArc" cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="40.84" stroke-dashoffset="40.84" transform="rotate(-90 8 8)"/></svg><span id="timerLbl" data-i="ui.timer">Einschlaf-Timer</span></button>
+  <button class="pill" id="fsBtn" aria-pressed="false" data-ia="ui.fullscreen" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path class="enter" d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/><path class="exit" d="M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5"/></svg></button>
+  <button class="pill" id="muteBtn" aria-pressed="true" data-ia="ui.sound"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.2L8 3.2v9.6L4.7 10H2.5z"/><path class="on" d="M10.4 5.6a3.4 3.4 0 0 1 0 4.8M12.3 3.9a5.8 5.8 0 0 1 0 8.2"/><path class="off" d="m10.6 6 3.6 4m0-4-3.6 4"/></svg></button>
+</nav>
+<div id="timerMenu" hidden>
+  <p id="timerText"></p>
+  <div class="opts">
+    <button class="pill" data-min="1"></button><button class="pill" data-min="15"></button><button class="pill" data-min="30"></button><button class="pill" data-min="45"></button><button class="pill" data-min="60"></button>
+  </div>
+  <button class="cancel" id="timerOff" hidden data-i="ui.timerOff">Timer ausschalten</button>
+</div>
+<div id="fade"><span data-i="ui.loading">Zimmer wird geladen…</span></div>
+<div id="black" data-ia="ui.wakeTap"></div>
+
+<main class="veil home" id="home">
+  <header class="top">
+    <button class="brand" id="brandBtn"><svg viewBox="0 0 36 36" aria-hidden="true" fill="currentColor"><path d="M17 3.2a15 15 0 1 0 15.9 19.2A13.1 13.1 0 0 1 17 3.2Z"/><path d="M26 2c.75 5 1.4 6 6 6.7-4.6.7-5.3 1.6-6 6.7-.8-5.1-1.6-6-6.1-6.7C24.4 8 25.2 7 26 2Z"/><circle cx="18" cy="16.1" r="1.25"/></svg><span data-i="meta.site">Stille Nacht</span></button>
+    <nav class="nav" data-ia="night.menu">
+      <a id="ctaRooms" href="/de/#s-rooms" data-i="home.navRooms">Zimmer</a><a href="/de/#s-how" data-i="home.navAbout">So funktioniert es</a><a href="/de/#s-tips" data-i="home.navTips">Besser einschlafen</a><a href="/de/#s-breathe" data-i="home.navBreathe">Atmung</a>
+    </nav>
+    <label class="localeMark"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM3 12h18M12 3c5.4 4.7 5.4 13.3 0 18-5.4-4.7-5.4-13.3 0-18"/></svg><select class="langSel" id="langSel" data-ia="home.lang"></select></label>
+<button id="mobileMenu" aria-expanded="false" aria-controls="jumpMenu" data-ia="night.menu"><svg viewBox="0 0 24 24" class="icon"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+<div id="jumpMenu" hidden><a href="/de/#s-rooms" data-i="home.navRooms">Zimmer</a><a href="/de/#s-breathe" data-i="home.navBreathe">Atmung</a><a href="/de/#s-how" data-i="home.navAbout">So funktioniert es</a><a href="/de/#s-tips" data-i="home.navTips">Besser einschlafen</a><button type="button" data-i="letter.title" id="sendMenu"></button></div>
+  
+</header>
+  <section class="hero" aria-labelledby="featureTitle">
+<div class="slides" id="slides" aria-hidden="true"><img id="stillCover" alt="" fetchpriority="high" decoding="async" width="1024" height="576"></div>
+    
+    <div class="heroIn">
+      <svg aria-hidden="true" viewBox="0 0 144 32" class="silkStars" fill="currentColor"><path d="M1 22 32 14 55 18 82 6 108 15 137 11" fill="none" stroke="currentColor" stroke-width=".65" opacity=".53"/><circle cx="2" cy="22" r="1.55"/><circle cx="55" cy="18" r="2"/><circle cx="82" cy="6" r="1.9"/><circle cx="137" cy="11" r="1.55"/><circle cx="12" cy="7" r=".95"/><circle cx="71" cy="25" r="1.05"/><circle cx="122" cy="24" r="1.05"/><path d="M32 2Q33 13 41 14Q33 15 32 26Q31 15 23 14Q31 13 32 2M108 8Q109 14 114 15Q109 16 108 22Q107 16 102 15Q107 14 108 8"/></svg><h1 id="featureTitle" data-i="meta.site">Stille Nacht</h1>
+      <p class="lead" id="shortLead">Wähle ein Zimmer, streichle die weiße Katze und stelle den Timer. Das Zimmer schläft mit dir ein.</p>
+      <div class="morning" id="morningIntro" hidden>
+        <b data-i="ui.morning">Guten Morgen</b>
+        <p id="morningText"></p>
+        <div class="amounts"><button data-amt="1">$1</button><button data-amt="3">$3</button><button data-amt="5">$5</button><button data-amt="own" data-i="ui.payOwn">Eigener Betrag</button></div>
+        <p class="payNote" data-i="ui.payNote">So viel Sie möchten, oder gar nichts. Bezahlung über PayPal.</p>
+      </div>
+      <div class="ctas"><button class="primary" id="ctaGo"><span>Zimmer betreten</span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button><button class="ghost" id="ctaBreathe"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19c-6 0-10-4-10-11 5.5 0 10 5 10 11Zm0 0c6 0 10-4 10-11-5.5 0-10 5-10 11ZM7.9 9.4C8.4 6.9 10 4.7 12 3c2 1.7 3.6 3.9 4.1 6.4"/></svg><span data-i="home.navBreathe">Atmung</span></button></div>
+      <small><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16v-4a9 9 0 0 1 18 0v4M3 14c0-1 .9-2 2-2h1q1.5 0 1.5 1.5v5Q7.5 20 6 20H5q-2 0-2-2zM21 14c0-1-.9-2-2-2h-1q-1.5 0-1.5 1.5v5q0 1.5 1.5 1.5h1q2 0 2-2z"/></svg><span id="listenNote"></span></small>
+    </div>
+<div class="heroFoot"><a id="moreRooms" href="/de/#s-rooms"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-6-6 6 6 6-6"/></svg><span id="allLabel"></span></a><div id="scenePager" role="group" data-ia="ui.rooms"><button id="locationBtn"><span id="shownTitle" aria-live="polite" aria-atomic="true"></span><span class="meter" aria-hidden="true"><span id="roomNo"></span><i id="roomRule"></i><span id="roomCount"></span></span></button><button class="orbBtn" id="sceneBack" data-ia="ui.prevRoom"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg></button><button id="motion" class="orbBtn" data-ia="night.pause"><svg class="icon pause" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5v10m6-10v10"/></svg><svg class="icon play" viewBox="0 0 20 20" aria-hidden="true"><path d="m6 4 9 6-9 6z"/></svg></button><button class="orbBtn" id="sceneNext" data-ia="ui.nextRoom"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></button></div></div>
+      
+  </section>
+  <section class="band wide" id="s-rooms" tabindex="-1">
+    <div class="wrap">
+<div class="catalog"><div class="sh"><h2 data-i="home.roomsTitle">Zimmer</h2><p data-i="home.roomsLead">Zehn Zimmer, und vor jedem Fenster eine ganz eigene Nacht.</p></div><div class="catalogOptions">
+<button id="favFilter" data-ia="night.saved" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M12 20.7C10 19 2 13.8 2 8.3 2 3 8.7 1.2 12 6.2 15.3 1.2 22 3 22 8.3c0 5.5-8 10.7-10 12.4Z"/></svg><span data-i="night.saved">Favoriten</span></button>
+        <div id="modes" role="group" data-ia="night.version">
+          <button id="mode3D" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.1 9 5v10l-9 5-9-5v-10zM3 7.1l9 5 9-5m-9 5v10"/></svg>3D</button>
+          <button id="modeOriginal" aria-pressed="false" data-i="night.original">Original</button>
+        </div>
+      </div>
+      
+</div>
+<div class="grid" id="introGrid"><div class="tile"><a class="card" data-i="0" href="/de/quiet-room"><div class="ph"><img alt="" loading="lazy" src="/night-covers/room.jpg?v=3"></div><div class="t"><b>Das stille Zimmer</b><span>Ex-Sowjetunion · Erdgeschoss</span></div></a></div>
+<div class="tile"><a class="card" data-i="1" href="/de/summer-veranda"><div class="ph"><img alt="" loading="lazy" src="/night-covers/dacha.jpg?v=3"></div><div class="t"><b>Die Datscha</b><span>Veranda · August</span></div></a></div>
+<div class="tile"><a class="card" data-i="2" href="/de/grapevine-courtyard"><div class="ph"><img alt="" loading="lazy" src="/night-covers/ca.jpg?v=3"></div><div class="t"><b>Der Hof unter der Weinlaube</b><span>Zentralasien · Sommer</span></div></a></div>
+<div class="tile"><a class="card" data-i="3" href="/de/seoul-apartment"><div class="ph"><img alt="" loading="lazy" src="/night-covers/korea.jpg?v=3"></div><div class="t"><b>Die Wohnung in Seoul</b><span>am Hang · Sommer</span></div></a></div>
+<div class="tile"><a class="card" data-i="4" href="/de/japanese-house"><div class="ph"><img alt="" loading="lazy" src="/night-covers/jp.jpg?v=3"></div><div class="t"><b>Das japanische Haus</b><span>Engawa · Sommer</span></div></a></div>
+<div class="tile"><a class="card" data-i="5" href="/de/courtyard-room"><div class="ph"><img alt="" loading="lazy" src="/night-covers/china.jpg?v=3"></div><div class="t"><b>Das Zimmer am Hof</b><span>China · Sommer</span></div></a></div>
+<div class="tile"><a class="card" data-i="6" href="/de/stilt-house"><div class="ph"><img alt="" loading="lazy" src="/night-covers/sea.jpg?v=3"></div><div class="t"><b>Das Pfahlhaus</b><span>Südostasien</span></div></a></div>
+<div class="tile"><a class="card" data-i="7" href="/de/veranda-after-rain"><div class="ph"><img alt="" loading="lazy" src="/night-covers/india.jpg?v=3"></div><div class="t"><b>Die Veranda nach dem Regen</b><span>Indien · Monsun</span></div></a></div>
+<div class="tile"><a class="card" data-i="8" href="/de/suburban-bedroom"><div class="ph"><img alt="" loading="lazy" src="/night-covers/usa.jpg?v=3"></div><div class="t"><b>Das Zimmer in der Vorstadt</b><span>USA</span></div></a></div>
+<div class="tile"><a class="card" data-i="9" href="/de/patio-house"><div class="ph"><img alt="" loading="lazy" src="/night-covers/latam.jpg?v=3"></div><div class="t"><b>Das Haus mit Patio</b><span>Lateinamerika</span></div></a></div></div>
+      <div id="emptyFav" hidden><p data-i="night.empty">Tippe auf ein Herz, um ein Zimmer auf diesem Gerät zu speichern.</p><button class="ghost" id="resetFav" data-i="night.all">Alle Zimmer</button></div>
+    </div>
+  </section>
+  <section class="band alt" id="s-how">
+    <div class="wrap">
+      <div class="sh"><h2 data-i="home.howTitle">So funktioniert es</h2></div>
+      <div class="steps" id="howList"></div>
+    </div>
+  </section>
+  <section class="band" id="s-tips">
+    <div class="wrap">
+      <div class="sh"><h2 data-i="home.tipsTitle">Was beim Einschlafen hilft</h2><p data-i="home.tipsLead">Ein Wundermittel gibt es hier nicht. Es sind einfache Dinge, die Schlafexperten empfehlen. Sie müssen nicht alles auf einmal machen: Suchen Sie sich Ihre Situation heraus und probieren Sie einen Tipp mindestens eine Woche lang.</p></div>
+      <div class="tips" id="tipsList"></div>
+      <p class="note" data-i="home.tipsNote">Wenn Sie seit mehr als drei Monaten in drei oder mehr Nächten pro Woche schlecht schlafen, spricht man von Insomnie, und damit sollten Sie zu einer Ärztin oder einem Arzt gehen. Sie lässt sich gut behandeln, meist ohne Tabletten, mit kognitiver Verhaltenstherapie. Die Tipps oben stammen daraus, aber in der Praxis werden sie genau auf Sie abgestimmt.</p>
+    </div>
+  </section>
+  <section class="band" id="s-notes" hidden>
+    <div class="wrap">
+      <div class="sh"><h2 data-i="home.notesTitle">Wie Sie einschlafen</h2><p data-i="home.notesLead">Hier stehen Tipps von Besucherinnen und Besuchern der Seite, unbearbeitet. Wenn Sie Ihren eigenen Weg zum Einschlafen gefunden haben, teilen Sie ihn: Nach einer kurzen Prüfung erscheint er hier.</p></div>
+      <div class="notes" id="notesList"></div>
+      <p class="payNote" id="notesEmpty" data-i="home.notesEmpty" hidden>Noch ist es hier leer. Ihr Tipp könnte der erste sein.</p>
+      <form class="nform" id="noteForm" hidden><textarea id="noteText" maxlength="400" required data-ph="home.notesPh" data-ia="home.notesPh"></textarea>
+        <div class="row"><button class="primary" type="submit" data-i="home.notesSend">Senden</button><span class="msg" id="noteMsg" role="status"></span></div></form>
+    </div>
+  </section>
+  <section class="band alt" id="s-breathe">
+    <div class="wrap breatheRow">
+      <div class="sh"><h2 data-i="home.breatheTitle">4-7-8-Atmung</h2><p data-i="home.breatheLead">Durch die Nase einatmen und bis 4 zählen, den Atem bis 7 anhalten, langsam durch den Mund ausatmen und bis 8 zählen. Vier Runden. Das lange Ausatmen verlangsamt den Puls und hilft dem Körper, auf Ruhe umzuschalten.</p></div>
+      <div class="bw" id="bwHome"></div>
+    </div>
+  </section>
+  <section class="band" id="s-pay">
+    <div class="wrap payBox">
+      <div class="sh"><h2 data-i="home.payTitle">Zahlen Sie, wenn es Ihnen gefällt</h2><p data-i="home.payLead">Die Seite ist kostenlos und ohne Werbung. Wenn die Nacht ruhig war, können Sie ein kleines Dankeschön dalassen.</p></div>
+      <div class="amounts"><button data-amt="1">$1</button><button data-amt="3">$3</button><button data-amt="5">$5</button><button data-amt="own" data-i="ui.payOwn">Eigener Betrag</button></div>
+      <p class="payNote" data-i="ui.payNote">So viel Sie möchten, oder gar nichts. Bezahlung über PayPal.</p>
+    </div>
+  </section>
+  <footer class="foot"><div class="wrap"><span data-i="home.footer">Stille Nacht. Für alle, die nicht schlafen können.</span><button type="button" id="writeUs" data-i="letter.title"></button><button id="statsLink" hidden>Статистика</button></div><noscript><nav class="wrap"><a lang="ru" href="/">Русский</a> · <a lang="uk" href="/uk/">Українська</a> · <a lang="en" href="/en/">English</a> · <a lang="es" href="/es/">Español</a> · <a lang="pt" href="/pt/">Português</a> · <a lang="fr" href="/fr/">Français</a> · <a lang="de" href="/de/">Deutsch</a> · <a lang="ja" href="/ja/">日本語</a> · <a lang="ko" href="/ko/">한국어</a> · <a lang="zh" href="/zh/">中文</a></nav></noscript></footer>
+</main><dialog id="letter" aria-labelledby="letterTitle">
+<form method="dialog" id="feedbackForm">
+<button type="button" id="dismissLetter" data-ia="letter.close">×</button>
+<h2 id="letterTitle" data-i="letter.title"></h2>
+<label for="letterBody" data-i="letter.label"></label>
+<textarea id="letterBody" rows="5" maxlength="300" required autofocus data-ph="letter.prompt" aria-describedby="letterHint"></textarea>
+<output id="letterCount" for="letterBody" aria-live="off">0 / 300</output>
+<p id="letterHint" data-i="letter.hint"></p>
+<button type="submit" id="prepareLetter" data-i="letter.send"></button>
+<div class="address"><span id="letterTo">i4imaru@gmail.com</span><button type="button" id="copyLetter" data-i="letter.copy" aria-live="polite"></button></div>
+</form></dialog>
+
+<div class="veil" id="picker" role="dialog" aria-modal="true" aria-labelledby="pickerHeading" hidden>
+   <div class="in">
+    <div class="pickTop"><h2 id="pickerHeading" data-i="ui.rooms">Zimmer</h2>
+      <button type="button" id="pickerHome" class="ghost"><svg class="icon" viewBox="0 0 24 24"><path d="M4 10 12 3l8 7v11h-6v-7h-4v7H4z"/></svg><span data-i="ui.home">Startseite</span></button>
+      <button type="button" id="pickerClose" class="orbBtn" data-ia="ui.close"><svg class="icon" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    </div>
+    <div class="grid" id="pickerGrid"></div>
+   </div>
+</div>
+
+<div class="veil wake" id="wake" role="dialog" hidden>
+  <div class="box">
+    <h2 data-i="ui.morning">Guten Morgen</h2>
+    <p id="wakeText"></p>
+    <div class="amounts"><button data-amt="1">$1</button><button data-amt="3">$3</button><button data-amt="5">$5</button><button data-amt="own" data-i="ui.payOwn">Eigener Betrag</button></div>
+    <p class="payNote" data-i="ui.payNoteWake">Wenn die Nacht ruhig war, können Sie ein kleines Dankeschön dalassen. So viel Sie möchten, oder nichts.</p>
+    <button class="primary" id="wakeBack" data-i="ui.backToRoom">Zurück ins Zimmer</button>
+  </div>
+</div>
+
+<div id="breatheOv" role="dialog" hidden><button class="close" id="breatheClose" data-ia="ui.close">✕</button><div class="bw" id="bwOv"></div></div>
+
+<div class="veil stats" id="stats" role="dialog" aria-label="Статистика" hidden>
+  <div class="in">
+    <div class="head"><h2>Статистика</h2><button class="ghost" id="statsExport">Скачать JSON</button><button class="close" id="statsClose" aria-label="Закрыть">✕</button>
+      <p id="statsNote">Видна только вам.</p></div>
+    <div class="kpis" id="statsKpi"></div>
+    <div class="panels" id="statsPanels"></div>
+    <section class="panel" id="modPanel"><h3>Советы посетителей</h3><div id="modList" style="display:grid;gap:10px"></div></section>
+  </div>
+</div>
+
+<script src="night-ui/three.min.js?v=128"></script>
+
+
+<script src="/night-ui/localized.js?v=a53972a139"></script>
+
+</body>
+</html>
