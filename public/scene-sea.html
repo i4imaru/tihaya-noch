@@ -6172,7 +6172,7 @@ function Sf(i,e){if((i||e)&&Ki===0){const ref=gh(0);if(Math.abs(cr-ref[0])+Math.
  p.x+=slide*cos-push*sin
  p.y+=rise
  p.z-=slide*sin+push*cos
-})(xn,Ki,dh,l,0.047,[0.5,4.58,0.456],di),Rn||wa.apply(xn,a),window.tnUpdate(Math.min(e,.13),We),Qn.draw(Math.min(e,.13),We),ph||(Mf(),requestAnimationFrame(()=>requestAnimationFrame(()=>pi(va.matches?11800:8400)))),We.still&&i>vh&&ph){Ah=setTimeout(()=>{!_n&&!document.hidden&&!Di&&(Di=requestAnimationFrame(Sa))},Math.min(6e4,60030-Date.now()%6e4));return}Di=requestAnimationFrame(Sa)}document.addEventListener("visibilitychange",()=>{if(document.hidden){kl(),fi.clear();return}Ui&&(dr(),Ui&&$n.schedule(Ui,Ma)),_n||(pi(),Cn())});function Mf(){ph=!0,Fi.classList.add("ready"),setTimeout(()=>Xe("#load").hidden=!0,875)}function hf(){Sh=!0,kl(),vn.hidden=!0,Xe("#stage").style.backgroundImage='url("'+Fl("room/poster.jpg")+'")';for(let i of["views","lamp","tv","rain","looks","still","savePower"]){let e=Xe("#"+i);e.matches("input")?e.parentNode.hidden=!0:e.hidden=!0}Xe(".caption").hidden=!0,Mf(),pi(),Ji("\u0411\u0435\u0437 3D \xB7 \u043C\u0443\u0437\u044B\u043A\u0430, \u0434\u044B\u0445\u0430\u043D\u0438\u0435 \u0438 \u0442\u0430\u0439\u043C\u0435\u0440 \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u044B",6500)}async function Vv(){window.roomProgress(15);try{xn=new Zt(44,1,.025,80),cf=new Ai,ya=new Tl({canvas:vn,antialias:!0,powerPreference:"default"}),vn.addEventListener("webglcontextlost",i=>{i.preventDefault(),hf()}),Th(),window.roomProgress(19),Qn=await rf(ya,cf,xn,Fl),window.roomProgress(89),await Promise.all([window.tnBaked,window.irBaked,window.tnFinish(cf)]),await irisApply(cf),await new Promise(i=>requestAnimationFrame(()=>requestAnimationFrame(i))),pr(Ni(Number(new URLSearchParams(location.search).get("view"))|0,0,ar.length-1),true),await (async function warm(renderer,scene,camera,Target) {
+})(xn,Ki,dh,l,0.047,[0.5,4.58,0.456],di),Rn||wa.apply(xn,a),window.tnUpdate(Math.min(e,.13),We),Qn.draw(Math.min(e,.13),We),ph||(Mf(),requestAnimationFrame(()=>requestAnimationFrame(()=>pi(va.matches?11800:8400)))),We.still&&i>vh&&ph){Ah=setTimeout(()=>{!_n&&!document.hidden&&!Di&&(Di=requestAnimationFrame(Sa))},Math.min(6e4,60030-Date.now()%6e4));return}Di=requestAnimationFrame(Sa)}document.addEventListener("visibilitychange",()=>{if(document.hidden){kl(),fi.clear();return}Ui&&(dr(),Ui&&$n.schedule(Ui,Ma)),_n||(pi(),Cn())});function Mf(){ph=!0,Fi.classList.add("ready"),setTimeout(()=>Xe("#load").hidden=!0,875)}function hf(){Sh=!0,kl(),vn.hidden=!0,Xe("#stage").style.backgroundImage='url("'+Fl("room/poster.jpg")+'")';for(let i of["views","lamp","tv","rain","looks","still","savePower"]){let e=Xe("#"+i);e.matches("input")?e.parentNode.hidden=!0:e.hidden=!0}Xe(".caption").hidden=!0,Mf(),pi(),Ji("\u0411\u0435\u0437 3D \xB7 \u043C\u0443\u0437\u044B\u043A\u0430, \u0434\u044B\u0445\u0430\u043D\u0438\u0435 \u0438 \u0442\u0430\u0439\u043C\u0435\u0440 \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u044B",6500)}async function Vv(){window.roomProgress(15);try{xn=new Zt(44,1,.025,80),cf=new Ai,ya=new Tl({canvas:vn,antialias:!0,powerPreference:"default"}),vn.addEventListener("webglcontextlost",i=>{i.preventDefault(),hf()}),Th(),window.roomProgress(19),Qn=await rf(ya,cf,xn,Fl),window.roomProgress(89),await Promise.all([window.tnBaked,window.irBaked,window.tnFinish(cf)]),await irisApply(cf),compactRoomMeshes(cf),oneSidedDraw(cf),await new Promise(i=>requestAnimationFrame(()=>requestAnimationFrame(i))),pr(Ni(Number(new URLSearchParams(location.search).get("view"))|0,0,ar.length-1),true),await (async function warm(renderer,scene,camera,Target) {
  if(!renderer.extensions.has('KHR_parallel_shader_compile'))return
  const before=renderer.getRenderTarget(),probe=new Target(1,1)
  renderer.setRenderTarget(probe)
@@ -6197,6 +6197,78 @@ function Sf(i,e){if((i||e)&&Ki===0){const ref=gh(0);if(Math.abs(cr-ref[0])+Math.
  * Copyright 2010-2026 Three.js Authors
  * SPDX-License-Identifier: MIT
  */
+
+// Compact baked meshes once, before the first upload. Preserve winding, UV seams,
+// hard normals, material ranges and the exact binary values of all attributes.
+function compactRoomMeshes(scene){
+ const done=new Set()
+ let bins=new Uint32Array(0),map=new Uint32Array(0)
+ function pack(g){
+   const {position,normal,uv}=g.attributes,n=position.count
+   if(n<300||!normal||!uv||Object.keys(g.attributes).length!==3||
+      position.itemSize!==3||normal.itemSize!==3||uv.itemSize!==2||
+      Object.keys(g.morphAttributes).length||g.index?.count>n*1.25)return
+   const attrs=[position,normal,uv]
+   if(attrs.some(a=>a.isInterleavedBufferAttribute||a.count!==n||!(a.array instanceof Float32Array)||a.usage!==35044))return
+   const [p,d,t]=attrs.map(a=>new Uint32Array(a.array.buffer,a.array.byteOffset,a.array.length))
+   const size=2**Math.ceil(Math.log2(2*n)),mask=size-1
+   if(bins.length<size)bins=new Uint32Array(size)
+   else bins.fill(0,0,size)
+   if(map.length<n)map=new Uint32Array(n)
+   let len=0
+   next:for(let i=0;i<n;i++){
+     const a=3*i,b=2*i
+     let h=Math.imul(p[a],73856093)^Math.imul(p[a+1],19349663)^Math.imul(p[a+2],83492791)
+     h=(h^(h>>>16))&mask
+     while(bins[h]){
+       const j=bins[h]-1,c=3*j,e=2*j
+       if(p[a]===p[c]&&p[a+1]===p[c+1]&&p[a+2]===p[c+2]&&
+          d[a]===d[c]&&d[a+1]===d[c+1]&&d[a+2]===d[c+2]&&
+          t[b]===t[e]&&t[b+1]===t[e+1]){
+          map[i]=map[j];continue next
+       }
+       h=(h+1)&mask
+     }
+     bins[h]=i+1;map[i]=len++
+   }
+   if(len>n*.92)return
+   const src=g.index?.array,idx=len<65535?new Uint16Array(src?.length??n):new Uint32Array(src?.length??n)
+   for(let i=0;i<idx.length;i++)idx[i]=map[src?src[i]:i]
+   for(const a of attrs){
+     const m=a.itemSize,small=new Float32Array(len*m)
+     for(let i=0,j=0;i<n;i++)if(map[i]===j){
+       for(let v=0;v<m;v++)small[j*m+v]=a.array[i*m+v]
+       j++
+     }
+     a.array=small;a.count=len
+   }
+   if(g.index){g.index.array=idx;g.index.count=idx.length}
+   else g.setIndex(new position.constructor(idx,1))
+ }
+ scene.traverse(o=>{
+   if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||!o.name.startsWith('Статика · '))return
+   const g=o.geometry
+   if(!done.has(g)){done.add(g);pack(g)}
+ })
+}
+// A flat, single quad has no overlapping front/back surfaces. Only combine
+// passes if every use of that material is a single, undeformed plane.
+function oneSidedDraw(scene){
+ const eligible=new Set(),other=new Set()
+ scene.traverse(o=>{
+   if(!o.material)return
+   if(Array.isArray(o.material)){for(const m of o.material)other.add(m);return}
+   const m=o.material,g=o.geometry
+   if(!m.transparent||m.side!==2||m.forceSinglePass)return
+   const p=g?.attributes.position
+   if(o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&g.type==='PlaneGeometry'&&
+      p.count===4&&g.index?.count===6&&!g.morphAttributes.position&&
+      p.getZ(0)===p.getZ(1)&&p.getZ(0)===p.getZ(2)&&p.getZ(0)===p.getZ(3))
+      eligible.add(m)
+   else other.add(m)
+ })
+ for(const m of eligible)if(!other.has(m))m.forceSinglePass=true
+}
 </script>
 <script defer src="night-ui/scene-i18n.js?v=1"></script><style>header.chrome .entryLinks{display:flex;align-items:center;gap:12px;min-width:0}
 a.roomHome{display:inline-flex;align-items:center;justify-content:center;flex:none;gap:8px;min-height:44px;min-width:44px;padding:0 16px;box-sizing:border-box;font:600 15px/1.1 Nunito,system-ui,sans-serif;letter-spacing:normal;color:#fff0d6;background:#0b1325b8;border:1px solid #c6d4f433;box-shadow:0 4px 25px #0a10231e,inset 0 1px #ffffff08;border-radius:32px;text-decoration:none;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);touch-action:manipulation;white-space:nowrap}
