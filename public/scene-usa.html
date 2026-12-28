@@ -6169,10 +6169,131 @@ L+=vec3(.001,.0035,.0068)*exterior*(1.-smoothstep(.0,.14,lum));
    mist+=vec3(.02,.052,.109)*fringe*distanceVeil;
    return color*(1.-.57*far)+mist*(.89+.39*weather.y);
   }
- `,U=new Dt(new qn(1,32,20),new lt({uniforms:E,depthWrite:!1,side:Bt,vertexShader:`varying vec3 aim;
+ `,U=new Dt(new qn(1,32,20),new lt({uniforms:{...E,nightBank:{value:(function makeNightClouds(CloudTexture,small){
+ // Brick in x,z,height order. Opposite horizontal edges are neighbours.
+ const N=small?96:144,H=small?24:36,stride=N*N,count=stride*H
+ let seed=78317
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const ease=x=>x*x*(3-2*x)
+ const clamp=x=>Math.min(1,Math.max(0,x))
+ const ramp=(a,b,x)=>ease(clamp((x-a)/(b-a)))
+ const field=new Float32Array(count),macro=new Float32Array(stride),grain=new Float32Array(count)
+ function axis(n,m){
+  return Array.from({length:n},(_,i)=>{
+   const p=(i+.5)*m/n,a=Math.floor(p)
+   return [a,(a+1)%m,ease(p-a)]
+  })
+ }
+ function octave(target,xz,y,amp){
+  const grid=Float32Array.from({length:xz*xz*y},()=>rand()-.5)
+  const ax=axis(N,xz),ny=target===macro?1:H,ay=axis(ny,y)
+  let k=0
+  for(let h=0;h<ny;h++){
+   const [u,v,t]=ay[h]
+   for(let z=0;z<N;z++){
+    const [a,b,g]=ax[z]
+    let r0=xz*(u*xz+a),r1=xz*(u*xz+b),s0=xz*(v*xz+a),s1=xz*(v*xz+b)
+    for(let x=0;x<N;x++){
+     const l=ax[x][0],r=ax[x][1],f=ax[x][2]
+     const c0=(grid[r0+l]*(1-f)+grid[r0+r]*f)*(1-g)+(grid[r1+l]*(1-f)+grid[r1+r]*f)*g
+     const c1=(grid[s0+l]*(1-f)+grid[s0+r]*f)*(1-g)+(grid[s1+l]*(1-f)+grid[s1+r]*f)*g
+     target[k++]+=amp*(c0+(c1-c0)*t)
+    }
+   }
+  }
+ }
+ octave(macro,4,1,.77);octave(macro,9,1,.35)
+ octave(field,7,2,1.04);octave(field,14,4,.63);octave(field,27,6,.34)
+ octave(grain,13,5,1.05);octave(grain,26,10,.5);octave(grain,55,17,.27)
+ const data=new Uint8Array(count*4)
+ for(let y=0;y<H;y++){
+  const h=(y+.5)/H
+  const bottom=ramp(.015,.22,h),top=1-ramp(.39,.98,h)
+  for(let i=0;i<stride;i++){
+   const k=y*stride+i
+   const mass=macro[i]+field[k]+.29*grain[k]-.063-.36*(1-bottom)-.49*(1-top)
+   const d=bottom*top*ramp(-.086,.164,mass)
+   field[k]=d
+   data[4*k]=Math.round(255*d)
+   data[4*k+3]=Math.round(255*clamp(.5+.96*grain[k]))
+  }
+ }
+ // Integrate light extinction along the path toward the moon and the open sky.
+ // All offsets are in lattice cells, including the curvature of the shell.
+ const taps=[.034,.093,.173,.285,.44,.68,1.01].map((s,i)=>[
+  Math.round(-0.1652*s*N/3.8),Math.round(-0.9803*s*N/3.8),Math.round((0.4724+.04*s)*s*H/.35),[.055,.07,.094,.132,.191,.28,.35][i]])
+ for(let z=0;z<N;z++)for(let x=0;x<N;x++){
+  let cover=0
+  for(let y=H-1;y>=0;y--){
+   const k=y*stride+z*N+x
+   let depth=0
+   for(let j=0;j<taps.length;j++){
+    const tap=taps[j],h=y+tap[2]
+    if(h>=H)break
+    depth+=tap[3]*field[h*stride+((N+z+tap[1])%N)*N+(N+x+tap[0])%N]
+   }
+   data[4*k+1]=Math.round(255*Math.exp(-7.3*depth))
+   data[4*k+2]=Math.round(255*Math.exp(-3.1*cover))
+   cover+=field[k]*.8/H
+  }
+ }
+ const map=new CloudTexture(data,N,N,H)
+ map.name='Night sky / usa'
+ map.wrapS=map.wrapT=map.wrapR=1000
+ map.minFilter=map.magFilter=1006
+ map.needsUpdate=true
+ return map
+})(Ea,matchMedia("(pointer:coarse)").matches)},bankOrigin:{value:[0.35294,0.79412]}},depthWrite:!1,side:Bt,vertexShader:`varying vec3 aim;
   void main(){aim=position;
     gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*aim,1.)).xyww;
   }`,fragmentShader:C+`
+#define NIGHT_STEPS ${matchMedia("(pointer:coarse)").matches?12:20}
+uniform highp sampler3D nightBank;
+uniform vec2 bankOrigin;
+float cloudShell(float h,float y){
+ return 2.*h/(sqrt(y*y+.18*h)+y);
+}
+vec3 moonlitClouds(vec3 sky,vec3 ray,float angle,float haze,float t,float rain){
+ if(ray.y<-.024)return sky;
+ float elevation=max(ray.y,0.);
+ float start=cloudShell(1.03,elevation),stop=cloudShell(1.38,elevation);
+ float dt=(stop-start)/float(NIGHT_STEPS);
+ float horizon=smoothstep(-.024,.071,ray.y);
+ float glow=exp(-angle*5.5);
+ float core=exp(-angle*15.);
+ vec3 fill=mix(vec3(.004,.009,.038),vec3(.012,.026,.072),haze);
+ vec3 rim=vec3(.043,.106,.23)+vec3(.26,.64,1.04)*glow+vec3(.71,1.5,1.8)*core;
+ vec3 colour=vec3(0.);
+ float trans=1.;
+ vec2 flow=bankOrigin+vec2(.00108,.00021)*t;
+ // Small shifts in neighbouring paths break up the smooth lattice outline.
+ vec2 projected=ray.xz*((start+stop)*(.5/3.8))+flow;
+ vec2 eddy=vec2(texture(nightBank,vec3(projected*2.35,.15+.0007*t)).a,texture(nightBank,vec3(projected*2.7,.67-.0006*t)).a)-.5;
+ flow+=eddy*.009;
+ rim*=1.-rain*.65;
+ for(int k=0;k<NIGHT_STEPS;k++){
+  float s=start+dt*(float(k)+.5);
+  float h=(s*(elevation+.045*s)-1.03)/.35;
+  vec2 p=ray.xz*(s/3.8)+flow;
+  vec3 coord=vec3(p,h);
+  vec4 bank=texture(nightBank,coord);
+  float curl=texture(nightBank,coord*vec3(3.,3.,1.4)+vec3(-.00056*t,.0,.0013*t)).a-.5;
+  float fine=texture(nightBank,coord*vec3(8.,8.,3.2)+vec3(.00089*t,.00023*t,.0)).a-.5;
+  float fray=.79*curl+.38*fine;
+  float rho=smoothstep(.19,.81,bank.r+fray*min(1.,bank.r*4.))+rain*.23*smoothstep(.02,.4,h)*(1.-h);
+  float optical=dt*(14.+3.*rain)*rho;
+  float absorb=1.-exp(-optical);
+  float lit=bank.g*bank.g*(1.17-.52*rho)*(1.-.97*fray);
+  float soft=bank.b*(.25+.75*h);
+  vec3 scatter=fill*(.61+.62*soft)+vec3(.013,.032,.072)*soft;
+  scatter+=rim*(1.28*lit+.087*soft+.012*bank.g);
+  colour+=trans*absorb*scatter;
+  trans*=1.-absorb;
+  if(trans<.011)break;
+ }
+ return mix(sky,sky*trans+colour*vec3(0.57,0.79,0.92),horizon*0.910);
+}
+
    varying vec3 aim;
    void main(){
     vec3 n=normalize(aim);
@@ -6202,6 +6323,7 @@ L+=vec3(.001,.0035,.0068)*exterior*(1.-smoothstep(.0,.14,lum));
     vec3 surface=vec3(.547,1.057,1.074)*(.731+.39*fbm(p*169.));
     surface+=vec3(.062,.066,.094)*smoothstep(.016,.022,r);
     color=mix(color,surface,disc*(1.-.7*veil)*(1.-.24*rain));
+    color=moonlitClouds(color,n,r,exp(-abs(n.y-.075)*10.),t,rain);
     gl_FragColor=vec4(color*(1.-rain*.31),1.);
    }`}));U.frustumCulled=!1,U.renderOrder=17,f.add(U);let F=`
   varying vec3 p,N;

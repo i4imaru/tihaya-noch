@@ -5509,7 +5509,81 @@ float energy=dot(leaf,vec3(.21,.62,.17));
       leaf=mix(leaf,vec3(.29,1.08,1.31)*energy,.32);
       gl_FragColor=vec4(aerial(leaf,wp)*(1.-rain*.22),b.a);
       ${i}
-    }`,{side:Ce,transparent:!0,depthWrite:!1,uniforms:{arbor:{value:T}}});A.forceSinglePass=!0;function E(D,N,F,U,G,O,V,B){let H=F<-8;!H&&N<1&&(G*=.84,N-=.06,O=Math.min(O,.72)),H&&N<1.9&&(N-=.16,G*=.83);let W=r()*f;for(let q=0;q<(H||n?2:3);q++){let X=q===0?Math.atan2(B,U):W+q*2.39,Z=l(X),J=c(X),Q=q===0?0:a(.07,.21),Y=q===0?1.18:a(.67,.97),$=D+Q*J*U,st=N+a(-.075,.134)*G,it=F-Q*Z*O,at=a(-.27,.27);for(let ht=0;ht<=2;ht++)for(let dt=0;dt<=2;dt++){let ft=w.length/3,pt=(dt-1)*.5*Y,Nt=(ht-1)*.5*Y,ot=.34*(1-2.8*pt*pt-2.8*Nt*Nt);w.push($+U*(pt*Z-J*ot),st+G*(Nt+at*pt+.105*ot),it+O*(pt*J+Z*ot)),b.push(dt*.5,ht*.5);let Ft=(.81+.42*Nt+.13*pt)*(.71+q*.114);v.push(V[0]*Ft,V[1]*Ft,V[2]*Ft),dt&&ht&&_.push(ft-4,ft-3,ft,ft-4,ft,ft-1)}}}function R(){let D=new re;for(let[N,F,U]of[["position",w,3],["pigment",v,3],["uv",b,2]])D.setAttribute(N,new qt(F,U));D.setIndex(_),e("\u0414\u0430\u043B\u044C\u043D\u0438\u0435 \u0434\u0435\u0440\u0435\u0432\u044C\u044F \u0438 \u043A\u0443\u0441\u0442\u044B",D,A,0),w.length=b.length=v.length=_.length=0}function I(D,N,F,U,G,O,V,B){let H=V===.026,k=F<-8,W=F>-4.7;D+=V*.45;let q=U*.74+Math.abs(B)*.48,X=.5+.5*c(D*3.8+F*2+N*4.3),Z=(k?.21:W?1:.56)*(.81+.24*X),J=H?.91+X*.09+.06*l(3*N+F*4):.97,Q=[O[0]*J*.86,O[1]*J,O[2]*J*(.89+.14*X)];if(H){let st=.72+.13*l(N*6.6+D*2.7+F*2.9)+.12*c(D*5.2-N*3.1+F*.44);Q[0]=.6*Q[0]+.4*st*.026,Q[1]=.54*Q[1]+.46*st*.11,Q[2]=.57*Q[2]+.43*st*.114}if(!H){let st=o;o=Math.abs(Math.floor(F*41235+D*71276+N*419))%4294967296,E(D,N,F,U,G,q,Q,B),o=st;return}let Y=n?12:19,$=r()*f;for(let st=0;st<Y;st++){let it=$+2.39996*st+a(-.34,.34),at=l(it),ht=c(it),dt=a(.035,.321),ft=a(-.19,.25)-.51*(dt-.19),pt=Math.min(.103,U*a(.19,.331)),Nt=.74+.49*ft+.12*at-.054*ht,ot=a(.82,1.12),Ft=g(Q,Math.max(.4,Nt)*a(.94,1.13));Ft[2]*=ot,Ft[0]*=1.99-ot,S(D+at*U*dt,N+G*ft,F+ht*q*dt,it+a(-.67,.67),at,pt,pt*a(.55,.78),a(-.71,.15),Ft,Z,!n||st%3===0)}}function L(){R(),m.put("\u041A\u043B\u0451\u043D\u044B \u0438 \u0434\u0430\u043B\u044C\u043D\u0438\u0435 \u043A\u0440\u043E\u043D\u044B")}function P(D,N,F,U,G,O,V,B,H,k,W,q){let X=l(U),Z=c(U),J=a(-.94,.94),Q=a(-.38,.38),Y=x.v,$;for(let st=0;st<=W;st++){let it=st/W,at=O*(.36*it+.64*it*it),ht=G*it*(1+B*(1-it)),dt=D+X*at,ft=F+Z*at,pt=N+ht,Nt=U+J*it+Q,ot=V*(.69+.75*it)*(1-it*it),Ft=-c(Nt)*ot,It=l(Nt)*ot,kt=k*(.23+.82*it+.16*c(u*it)),ct=-q*it*it;if(st===W){let gt=Y(dt,pt,ft,H,kt,ct);x.face($,$+1,gt)}else{let gt=Y(dt-Ft,pt,ft-It,H,kt*.86,ct);Y(dt+Ft,pt+.29*ot,ft+It,H,kt*1.12,ct),st&&x.strip($,gt),$=gt}}}function C(D){o=51610;for(let N=0;N<(n?805:1350);N++){let F=r()*f,U=a(1.035,1.96),{x:G,y:O,z:V}=D(F,U);if(V>-1.26||V<-6.94||G>4.95)continue;let B=V>-4.1&&G<2.1,H=.5+.5*c(2.61*G+2.17*V+.35*l(V*5.7)),k=a(.126,.237)*(.81+.62*H),W=r()*f,q=.5+.5*l(G*4.5-2*V),X=g([.014+.012*q,.088+.018*q,.104-.027*q],a(.59,1.09)),Z=B?n?7:11:7,J=a(.007,.015)*(n?1.22:1);for(let Q=0;Q<Z;Q++){let Y=W+2.4*Q+a(-.27,.27),$=(Q+1)/Z,st=k*(.21+$*.67),it=k*(1.12-.57*$)*a(.8,1.24),at=l(Y),ht=c(Y);P(G+at*.028,O-.033,V+ht*.028,Y,it,st,J*a(.6,1.1),.15+$*1.67,X,a(.72,1.14)*(.86+.14*at),B?6:4,2.1*it)}}x.put("\u041E\u0441\u043E\u043A\u0430 \u0438 \u043F\u0430\u043F\u043E\u0440\u043E\u0442\u043D\u0438\u043A\u0438 \u0443 \u043F\u0440\u0443\u0434\u0430")}function z(D){if(D.z<-6.8)return;let N=x.v;for(let F=0;F<(n?5:8);F++){let U=F*2.39996+D.x,G=l(U),O=c(U),V=a(.27,.48),B=g([.029,.11,.08],a(.54,.97)),H=n?7:10,k;for(let W=0;W<=H;W++){let q=W/H,X=V*q,Z=V*(.51*c(2.71*q)+.11*q),J=D.x+G*X,Q=D.z+O*X,Y=D.y+Z-.013,$=.0037*(1-q*.77),st=-.54*q*q,it=.36+.64*c(q*2.12),at=N(J-O*$,Y,Q+G*$,B,it,st);if(N(J+O*$,Y,Q-G*$,B,it,st),W&&x.strip(k,at),k=at,W!==0)for(let ht of[-1,1]){let dt=ht*V*(.047+.17*c(q*u))*a(.83,1.1),ft=(.165-.061*q)*V,pt=J+G*ft-O*dt,Nt=Q+O*ft+G*dt,ot=Y+.039*V+.37*(1-q)*ft,Ft=it*a(.87,1.14),It=V*.044,kt=at;for(let ct=1;ct<=3;ct++){let gt=ct*.25,vt=It*c(gt*u)*(.78+.36*gt),Mt=J+(pt-J)*gt,K=Y+(ot-Y)*gt+vt*.68,j=Q+(Nt-Q)*gt,lt=N(Mt-G*vt,K,j-O*vt,B,Ft*(.61+.28*gt),st);N(Mt+G*vt,K-vt*.45,j+O*vt,B,Ft*(.82+.26*gt),st),ct===1?x.face(kt,lt,lt+1):x.strip(kt,lt),kt=lt}x.face(kt,kt+1,N(pt,ot,Nt,B,Ft*.88,st))}}}}return{cluster:I,canopy:L,bank:C,fern:z}}function Zx(n){let t=new Qe;t.name="\u0421\u0430\u0434 \u043F\u043E\u0434 \u043B\u0443\u043D\u043E\u0439";let e=nt,i=(...ct)=>new e(...ct),s=Math.PI,o=19770624,r=()=>(o=Math.imul(o,1664525)+1013904223>>>0)/4294967296,a=(ct,gt)=>ct+(gt-ct)*r(),c=ct=>ct[Math.floor(r()*ct.length)],l=matchMedia("(pointer:coarse)").matches,d=[],h=[],u=[];function f(ct,gt,vt,Mt=!1){let K=document.createElement("canvas");K.width=ct,K.height=gt,vt(K.getContext("2d"),ct,gt);let j=new Ms(K);return Mt&&(j.wrapS=j.wrapT=Hn),d.push(j),j}let g=f(256,256,(ct,gt,vt)=>{let Mt=ct.createImageData(gt,vt);for(let K=0;K<Mt.data.length;K+=4)Mt.data[K]=r()*256,Mt.data[K+1]=r()*256,Mt.data[K+2]=r()*256,Mt.data[K+3]=255;ct.putImageData(Mt,0,0)},!0),y={value:0},p={value:0},m={value:0},x={t:y,rain:p,noiseTex:{value:g}},M=`
+    }`,{side:Ce,transparent:!0,depthWrite:!1,uniforms:{arbor:{value:T}}});A.forceSinglePass=!0;function E(D,N,F,U,G,O,V,B){let H=F<-8;!H&&N<1&&(G*=.84,N-=.06,O=Math.min(O,.72)),H&&N<1.9&&(N-=.16,G*=.83);let W=r()*f;for(let q=0;q<(H||n?2:3);q++){let X=q===0?Math.atan2(B,U):W+q*2.39,Z=l(X),J=c(X),Q=q===0?0:a(.07,.21),Y=q===0?1.18:a(.67,.97),$=D+Q*J*U,st=N+a(-.075,.134)*G,it=F-Q*Z*O,at=a(-.27,.27);for(let ht=0;ht<=2;ht++)for(let dt=0;dt<=2;dt++){let ft=w.length/3,pt=(dt-1)*.5*Y,Nt=(ht-1)*.5*Y,ot=.34*(1-2.8*pt*pt-2.8*Nt*Nt);w.push($+U*(pt*Z-J*ot),st+G*(Nt+at*pt+.105*ot),it+O*(pt*J+Z*ot)),b.push(dt*.5,ht*.5);let Ft=(.81+.42*Nt+.13*pt)*(.71+q*.114);v.push(V[0]*Ft,V[1]*Ft,V[2]*Ft),dt&&ht&&_.push(ft-4,ft-3,ft,ft-4,ft,ft-1)}}}function R(){let D=new re;for(let[N,F,U]of[["position",w,3],["pigment",v,3],["uv",b,2]])D.setAttribute(N,new qt(F,U));D.setIndex(_),e("\u0414\u0430\u043B\u044C\u043D\u0438\u0435 \u0434\u0435\u0440\u0435\u0432\u044C\u044F \u0438 \u043A\u0443\u0441\u0442\u044B",D,A,0),w.length=b.length=v.length=_.length=0}function I(D,N,F,U,G,O,V,B){let H=V===.026,k=F<-8,W=F>-4.7;D+=V*.45;let q=U*.74+Math.abs(B)*.48,X=.5+.5*c(D*3.8+F*2+N*4.3),Z=(k?.21:W?1:.56)*(.81+.24*X),J=H?.91+X*.09+.06*l(3*N+F*4):.97,Q=[O[0]*J*.86,O[1]*J,O[2]*J*(.89+.14*X)];if(H){let st=.72+.13*l(N*6.6+D*2.7+F*2.9)+.12*c(D*5.2-N*3.1+F*.44);Q[0]=.6*Q[0]+.4*st*.026,Q[1]=.54*Q[1]+.46*st*.11,Q[2]=.57*Q[2]+.43*st*.114}if(!H){let st=o;o=Math.abs(Math.floor(F*41235+D*71276+N*419))%4294967296,E(D,N,F,U,G,q,Q,B),o=st;return}let Y=n?12:19,$=r()*f;for(let st=0;st<Y;st++){let it=$+2.39996*st+a(-.34,.34),at=l(it),ht=c(it),dt=a(.035,.321),ft=a(-.19,.25)-.51*(dt-.19),pt=Math.min(.103,U*a(.19,.331)),Nt=.74+.49*ft+.12*at-.054*ht,ot=a(.82,1.12),Ft=g(Q,Math.max(.4,Nt)*a(.94,1.13));Ft[2]*=ot,Ft[0]*=1.99-ot,S(D+at*U*dt,N+G*ft,F+ht*q*dt,it+a(-.67,.67),at,pt,pt*a(.55,.78),a(-.71,.15),Ft,Z,!n||st%3===0)}}function L(){R(),m.put("\u041A\u043B\u0451\u043D\u044B \u0438 \u0434\u0430\u043B\u044C\u043D\u0438\u0435 \u043A\u0440\u043E\u043D\u044B")}function P(D,N,F,U,G,O,V,B,H,k,W,q){let X=l(U),Z=c(U),J=a(-.94,.94),Q=a(-.38,.38),Y=x.v,$;for(let st=0;st<=W;st++){let it=st/W,at=O*(.36*it+.64*it*it),ht=G*it*(1+B*(1-it)),dt=D+X*at,ft=F+Z*at,pt=N+ht,Nt=U+J*it+Q,ot=V*(.69+.75*it)*(1-it*it),Ft=-c(Nt)*ot,It=l(Nt)*ot,kt=k*(.23+.82*it+.16*c(u*it)),ct=-q*it*it;if(st===W){let gt=Y(dt,pt,ft,H,kt,ct);x.face($,$+1,gt)}else{let gt=Y(dt-Ft,pt,ft-It,H,kt*.86,ct);Y(dt+Ft,pt+.29*ot,ft+It,H,kt*1.12,ct),st&&x.strip($,gt),$=gt}}}function C(D){o=51610;for(let N=0;N<(n?805:1350);N++){let F=r()*f,U=a(1.035,1.96),{x:G,y:O,z:V}=D(F,U);if(V>-1.26||V<-6.94||G>4.95)continue;let B=V>-4.1&&G<2.1,H=.5+.5*c(2.61*G+2.17*V+.35*l(V*5.7)),k=a(.126,.237)*(.81+.62*H),W=r()*f,q=.5+.5*l(G*4.5-2*V),X=g([.014+.012*q,.088+.018*q,.104-.027*q],a(.59,1.09)),Z=B?n?7:11:7,J=a(.007,.015)*(n?1.22:1);for(let Q=0;Q<Z;Q++){let Y=W+2.4*Q+a(-.27,.27),$=(Q+1)/Z,st=k*(.21+$*.67),it=k*(1.12-.57*$)*a(.8,1.24),at=l(Y),ht=c(Y);P(G+at*.028,O-.033,V+ht*.028,Y,it,st,J*a(.6,1.1),.15+$*1.67,X,a(.72,1.14)*(.86+.14*at),B?6:4,2.1*it)}}x.put("\u041E\u0441\u043E\u043A\u0430 \u0438 \u043F\u0430\u043F\u043E\u0440\u043E\u0442\u043D\u0438\u043A\u0438 \u0443 \u043F\u0440\u0443\u0434\u0430")}function z(D){if(D.z<-6.8)return;let N=x.v;for(let F=0;F<(n?5:8);F++){let U=F*2.39996+D.x,G=l(U),O=c(U),V=a(.27,.48),B=g([.029,.11,.08],a(.54,.97)),H=n?7:10,k;for(let W=0;W<=H;W++){let q=W/H,X=V*q,Z=V*(.51*c(2.71*q)+.11*q),J=D.x+G*X,Q=D.z+O*X,Y=D.y+Z-.013,$=.0037*(1-q*.77),st=-.54*q*q,it=.36+.64*c(q*2.12),at=N(J-O*$,Y,Q+G*$,B,it,st);if(N(J+O*$,Y,Q-G*$,B,it,st),W&&x.strip(k,at),k=at,W!==0)for(let ht of[-1,1]){let dt=ht*V*(.047+.17*c(q*u))*a(.83,1.1),ft=(.165-.061*q)*V,pt=J+G*ft-O*dt,Nt=Q+O*ft+G*dt,ot=Y+.039*V+.37*(1-q)*ft,Ft=it*a(.87,1.14),It=V*.044,kt=at;for(let ct=1;ct<=3;ct++){let gt=ct*.25,vt=It*c(gt*u)*(.78+.36*gt),Mt=J+(pt-J)*gt,K=Y+(ot-Y)*gt+vt*.68,j=Q+(Nt-Q)*gt,lt=N(Mt-G*vt,K,j-O*vt,B,Ft*(.61+.28*gt),st);N(Mt+G*vt,K-vt*.45,j+O*vt,B,Ft*(.82+.26*gt),st),ct===1?x.face(kt,lt,lt+1):x.strip(kt,lt),kt=lt}x.face(kt,kt+1,N(pt,ot,Nt,B,Ft*.88,st))}}}}return{cluster:I,canopy:L,bank:C,fern:z}}function Zx(n){let t=new Qe;t.name="\u0421\u0430\u0434 \u043F\u043E\u0434 \u043B\u0443\u043D\u043E\u0439";let e=nt,i=(...ct)=>new e(...ct),s=Math.PI,o=19770624,r=()=>(o=Math.imul(o,1664525)+1013904223>>>0)/4294967296,a=(ct,gt)=>ct+(gt-ct)*r(),c=ct=>ct[Math.floor(r()*ct.length)],l=matchMedia("(pointer:coarse)").matches,d=[],h=[],u=[];const moonBank=(function makeNightClouds(CloudTexture,small){
+ // Brick in x,z,height order. Opposite horizontal edges are neighbours.
+ const N=small?96:144,H=small?24:36,stride=N*N,count=stride*H
+ let seed=78317
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const ease=x=>x*x*(3-2*x)
+ const clamp=x=>Math.min(1,Math.max(0,x))
+ const ramp=(a,b,x)=>ease(clamp((x-a)/(b-a)))
+ const field=new Float32Array(count),macro=new Float32Array(stride),grain=new Float32Array(count)
+ function axis(n,m){
+  return Array.from({length:n},(_,i)=>{
+   const p=(i+.5)*m/n,a=Math.floor(p)
+   return [a,(a+1)%m,ease(p-a)]
+  })
+ }
+ function octave(target,xz,y,amp){
+  const grid=Float32Array.from({length:xz*xz*y},()=>rand()-.5)
+  const ax=axis(N,xz),ny=target===macro?1:H,ay=axis(ny,y)
+  let k=0
+  for(let h=0;h<ny;h++){
+   const [u,v,t]=ay[h]
+   for(let z=0;z<N;z++){
+    const [a,b,g]=ax[z]
+    let r0=xz*(u*xz+a),r1=xz*(u*xz+b),s0=xz*(v*xz+a),s1=xz*(v*xz+b)
+    for(let x=0;x<N;x++){
+     const l=ax[x][0],r=ax[x][1],f=ax[x][2]
+     const c0=(grid[r0+l]*(1-f)+grid[r0+r]*f)*(1-g)+(grid[r1+l]*(1-f)+grid[r1+r]*f)*g
+     const c1=(grid[s0+l]*(1-f)+grid[s0+r]*f)*(1-g)+(grid[s1+l]*(1-f)+grid[s1+r]*f)*g
+     target[k++]+=amp*(c0+(c1-c0)*t)
+    }
+   }
+  }
+ }
+ octave(macro,4,1,.77);octave(macro,9,1,.35)
+ octave(field,7,2,1.04);octave(field,14,4,.63);octave(field,27,6,.34)
+ octave(grain,13,5,1.05);octave(grain,26,10,.5);octave(grain,55,17,.27)
+ const data=new Uint8Array(count*4)
+ for(let y=0;y<H;y++){
+  const h=(y+.5)/H
+  const bottom=ramp(.015,.22,h),top=1-ramp(.39,.98,h)
+  for(let i=0;i<stride;i++){
+   const k=y*stride+i
+   const mass=macro[i]+field[k]+.29*grain[k]-.063-.36*(1-bottom)-.49*(1-top)
+   const d=bottom*top*ramp(-.086,.164,mass)
+   field[k]=d
+   data[4*k]=Math.round(255*d)
+   data[4*k+3]=Math.round(255*clamp(.5+.96*grain[k]))
+  }
+ }
+ // Integrate light extinction along the path toward the moon and the open sky.
+ // All offsets are in lattice cells, including the curvature of the shell.
+ const taps=[.034,.093,.173,.285,.44,.68,1.01].map((s,i)=>[
+  Math.round(-0.1830*s*N/3.8),Math.round(-0.9772*s*N/3.8),Math.round((0.4248+.04*s)*s*H/.35),[.055,.07,.094,.132,.191,.28,.35][i]])
+ for(let z=0;z<N;z++)for(let x=0;x<N;x++){
+  let cover=0
+  for(let y=H-1;y>=0;y--){
+   const k=y*stride+z*N+x
+   let depth=0
+   for(let j=0;j<taps.length;j++){
+    const tap=taps[j],h=y+tap[2]
+    if(h>=H)break
+    depth+=tap[3]*field[h*stride+((N+z+tap[1])%N)*N+(N+x+tap[0])%N]
+   }
+   data[4*k+1]=Math.round(255*Math.exp(-7.3*depth))
+   data[4*k+2]=Math.round(255*Math.exp(-3.1*cover))
+   cover+=field[k]*.8/H
+  }
+ }
+ const map=new CloudTexture(data,N,N,H)
+ map.name='Night sky / dacha'
+ map.wrapS=map.wrapT=map.wrapR=1000
+ map.minFilter=map.magFilter=1006
+ map.needsUpdate=true
+ return map
+})(Or,matchMedia("(pointer:coarse)").matches);d.push(moonBank);function f(ct,gt,vt,Mt=!1){let K=document.createElement("canvas");K.width=ct,K.height=gt,vt(K.getContext("2d"),ct,gt);let j=new Ms(K);return Mt&&(j.wrapS=j.wrapT=Hn),d.push(j),j}let g=f(256,256,(ct,gt,vt)=>{let Mt=ct.createImageData(gt,vt);for(let K=0;K<Mt.data.length;K+=4)Mt.data[K]=r()*256,Mt.data[K+1]=r()*256,Mt.data[K+2]=r()*256,Mt.data[K+3]=255;ct.putImageData(Mt,0,0)},!0),y={value:0},p={value:0},m={value:0},x={t:y,rain:p,noiseTex:{value:g}},M=`
     uniform float t,rain;
     uniform sampler2D noiseTex;
     float noiseAt(vec2 uv){return texture2D(noiseTex,uv/256.).r;}
@@ -5548,6 +5622,55 @@ float energy=dot(leaf,vec3(.21,.62,.17));
    }`,`
    varying vec3 dir;
    uniform sampler2D vapor;
+#define NIGHT_STEPS ${matchMedia("(pointer:coarse)").matches?12:20}
+uniform highp sampler3D nightBank;
+uniform vec2 bankOrigin;
+float cloudShell(float h,float y){
+ return 2.*h/(sqrt(y*y+.18*h)+y);
+}
+vec3 moonlitClouds(vec3 sky,vec3 ray,float angle,float haze,float t,float rain){
+ if(ray.y<-.024)return sky;
+ float elevation=max(ray.y,0.);
+ float start=cloudShell(1.03,elevation),stop=cloudShell(1.38,elevation);
+ float dt=(stop-start)/float(NIGHT_STEPS);
+ float horizon=smoothstep(-.024,.071,ray.y);
+ float glow=exp(-angle*5.5);
+ float core=exp(-angle*15.);
+ vec3 fill=mix(vec3(.004,.009,.038),vec3(.012,.026,.072),haze);
+ vec3 rim=vec3(.043,.106,.23)+vec3(.26,.64,1.04)*glow+vec3(.71,1.5,1.8)*core;
+ vec3 colour=vec3(0.);
+ float trans=1.;
+ vec2 flow=bankOrigin+vec2(.00108,.00021)*t;
+ // Small shifts in neighbouring paths break up the smooth lattice outline.
+ vec2 projected=ray.xz*((start+stop)*(.5/3.8))+flow;
+ vec2 eddy=vec2(texture2D(vapor,projected*3.1+vec2(0.,-.00063*t)).r,
+                texture2D(vapor,projected*3.67+vec2(.31,.00051*t)).r)-.5;
+ flow+=eddy*.010;
+ rim*=1.-rain*.65;
+ for(int k=0;k<NIGHT_STEPS;k++){
+  float s=start+dt*(float(k)+.5);
+  float h=(s*(elevation+.045*s)-1.03)/.35;
+  vec2 p=ray.xz*(s/3.8)+flow;
+  vec3 coord=vec3(p,h);
+  vec4 bank=texture(nightBank,coord);
+  float curl=texture(nightBank,coord*vec3(3.,3.,1.4)+vec3(-.00056*t,.0,.0013*t)).a-.5;
+  float fine=texture(nightBank,coord*vec3(8.,8.,3.2)+vec3(.00089*t,.00023*t,.0)).a-.5;
+  float fray=.79*curl+.38*fine;
+  float rho=smoothstep(.19,.81,bank.r+fray*min(1.,bank.r*4.))+rain*.23*smoothstep(.02,.4,h)*(1.-h);
+  float optical=dt*(14.+3.*rain)*rho;
+  float absorb=1.-exp(-optical);
+  float lit=bank.g*bank.g*(1.17-.52*rho)*(1.-.97*fray);
+  float soft=bank.b*(.25+.75*h);
+  vec3 scatter=fill*(.61+.62*soft)+vec3(.013,.032,.072)*soft;
+  scatter+=rim*(1.28*lit+.087*soft+.012*bank.g);
+  colour+=trans*absorb*scatter;
+  trans*=1.-absorb;
+  if(trans<.011)break;
+ }
+ return mix(sky,sky*trans+colour*vec3(1.00,1.00,1.00),horizon*1.000);
+}
+
+
    float fb(vec2 p){
      return .49*noiseAt(p)+.29*noiseAt(2.07*p)+.14*noiseAt(4.21*p)+.08*noiseAt(8.43*p);
    }
@@ -5564,12 +5687,6 @@ float energy=dot(leaf,vec3(.21,.62,.17));
      vec2 domeUV=rd.xz/(.25+height);
      vec2 high=domeUV*vec2(.082,.154)+vec2(.11+.00039*t,.124);
      float cirrus=texture2D(vapor,high).r;
-     vec2 p=domeUV*vec2(.182,.227)+vec2(.298,.486)+vec2(.00115,.00028)*t;
-     vec2 sun=normalize(vec2(sin(moonRay.x),-cos(moonRay.x))*cos(moonRay.y)/(.25+sin(moonRay.y))-domeUV+vec2(.0001));
-     float bulk=texture2D(vapor,p).r;
-     vec2 wisps=p*2.88+vec2(-.00058*t,.001);
-     float folds=texture2D(vapor,wisps*3.25).r; float v=.64*bulk+.25*texture2D(vapor,wisps).r+.11*folds;
-     float cloud=smoothstep(.478,.604,v+rain*.13)*smoothstep(.0,.082,height);
      vec2 sp=q*269.;
      vec3 h=texture2D(noiseTex,(floor(sp)+.5)/256.).rgb;
      sky+=vec3(.52,.77,.94)*smoothstep(.966,1.,h.r)*gauss((fract(sp)-h.gb)*5.5)*(.61+.23*sin(t*.71+h.y*41.));
@@ -5589,21 +5706,11 @@ float energy=dot(leaf,vec3(.21,.62,.17));
      sky+=vec3(.022,.052,.118)*halo;
      float veil=smoothstep(.43,.81,cirrus);
      sky=mix(sky,vec3(.048,.068,.168)+vec3(.28,.5,.68)*halo,veil*.32*(1.-face));
-     float ahead=texture2D(vapor,p+sun*.006).r;
-     float ridge=texture2D(vapor,p+sun*.036).r;
-     float sideLight=clamp(.11+(bulk-ahead)*4.8+(bulk-ridge)*.85,0.,1.);
-     float edge=1.-smoothstep(.47,.62,v);
-     float through=(1.-.88*cloud)*glow;
-     vec3 shadow=mix(vec3(.008,.015,.066),vec3(.032,.077,.148),haze);
-     vec3 rim=vec3(.021,.056,.111)+vec3(.18,.41,.69)*halo;
-     vec3 volume=shadow+rim*(.035+.53*sideLight+.73*edge)+vec3(.058,.109,.19)*halo;
-     volume+=vec3(.19,.49,.79)*through;
-     sky=mix(sky,volume,cloud*(.91+.08*rain)*(1.-.59*face));
-     sky+=vec3(.046,.14,.23)*halo*cloud*edge;
+     sky=moonlitClouds(sky,rd,a,haze,t,rain);
      sky*=vec3(.36,.59,.79)*(1.-rain*.41);
      gl_FragColor=vec4(sky,1.);
      ${S}
-   }`,{side:Un,depthWrite:!1,depthTest:!0,uniforms:{vapor:T}}),E=b("\u041B\u0443\u043D\u0430 \u0438 \u043E\u0431\u043B\u0430\u043A\u0430",new wi(2,2,2),A,98);E.position.y=-250,E.frustumCulled=!1,E.raycast=()=>{};let I=w(`
+   }`,{side:Un,depthWrite:!1,depthTest:!0,uniforms:{nightBank:{value:moonBank},bankOrigin:{value:[0.643,0.446]},vapor:T}}),E=b("\u041B\u0443\u043D\u0430 \u0438 \u043E\u0431\u043B\u0430\u043A\u0430",new wi(2,2,2),A,98);E.position.y=-250,E.frustumCulled=!1,E.raycast=()=>{};let I=w(`
    attribute float kind; varying float surface;
    attribute vec3 tint; centroid varying vec3 vTint; centroid varying vec3 wp;
    uniform float t;
