@@ -5506,6 +5506,14 @@ vec3 tnIrradiance(vec3 rgb,vec3 p,float lampLevel,float wetness,float effects){
  float visible=step(.098,M.a)*(1.-smoothstep(.012,.046,delta));
  visible*=smoothstep(.56,.91,max(an.x,max(an.y,an.z)));
  visible*=1.-smoothstep(.056,.172,max(length(dx),length(dy)));
+
+ vec3 linenBounds=abs(p-vec3(-1.04,.854,3.265));
+ float linenMask=(1.-smoothstep(.545,.65,linenBounds.x))*
+                 (1.-smoothstep(.407,.535,linenBounds.y))*
+                 (1.-smoothstep(.611,.772,linenBounds.z));
+ visible*=1.-linenMask;
+
+
  vec3 projected=M.rgb*M.rgb;
  float o=projected.x;
  float warmLight=projected.y*lampLevel;
@@ -6013,13 +6021,22 @@ L+=vec3(.001,.0035,.0068)*exterior*(1.-smoothstep(.0,.14,lum));
      light*=1.-sink*.59;
      vec3 grass=mix(vec3(.035,.18,.19),vec3(.053,.271,.266),field);
      vec3 color=shade*light*grass;
+
+  vec2 swath=p.xz*vec2(.88,1.44)+.39*field;
+  float tuft=noise1(swath+.39*grass0.g);
+  float patches=smoothstep(.22,.74,.58*tuft+.25*blades+.31*cover);
+  float tips=smoothstep(.36,.88,grass0.x+.68*grass1.x+.26*micro);
+  color*=mix(vec3(.69,.73,.81),vec3(1.04,1.10,1.075),patches);
+  color+=vec3(.015,.057,.061)*wide*tips*(.18+.82*patches)*(.26+.74*pool)*(1.-.74*under);
+
+
      color+=vec3(.004,.01,.024)*exp(-dot(key,key)*.742)*wide;
      vec3 toMoon=normalize(vec3(-.2,.53,-1.));
      vec3 v=normalize(cameraPosition-p);
      float roughness=.49*grass0.b+.51*grass1.b;
      vec3 n=normalize(vec3((micro-.5)*.33+grass0.g-.497,1.,(shimmer-.5)*.358+grass1.g-.5));
      float lobe=pow(max(0.,dot(n,normalize(v+toMoon))),mix(53.,127.,rain)*(1.12-.69*roughness));
-     color+=vec3(.011,.048,.075)*lobe*(.18+moisture+.867*rain);
+     color+=vec3(.02,.076,.114)*lobe*(.17+moisture+.71*rain)*(.32+.84*patches);
      color+=vec3(.043,.16,.237)*pow(max(0.,micro),5.)*moisture;
      // Dark contact below the foot and hose of the sprinkler head.
      vec2 foot=(st-vec2(.021,.043))*vec2(2.813,4.877);
@@ -6031,7 +6048,7 @@ L+=vec3(.001,.0035,.0068)*exterior*(1.-smoothstep(.0,.14,lum));
      color*=1.-.68*exp(-dot(maple,maple));
      color*=1.-.54*exp(-dot(border,border))-.563*exp(-dot(shrub,shrub));
      gl_FragColor=vec4(air(color,p),1.);
-    }`});n(new at(67,44),u,0,-.38,-22.51,h).rotation.x=-Math.PI*.5;let p=r([.003,.027,.039],0,.47);s([[-2.742,-.344,-17.01],[-3.13,-.353,-17.19],[-3.92,-.356,-17.51],[-5.66,-.353,-17.64],[-6.3,-.366,-16.93],[-7.064,-.36,-15.98],[-8.673,-.36,-15.296],[-9.188,-.36,-12.1],[-9.047,-.36,-8.84],[-9.52,-.367,-4.607],[-9.442,-.367,-2.059]],.014,p,h),o(h);let f=[],g=[],v=[];function m(M,w,_,x,y,b){let A=f.length/3,E=_*Math.cos(y),C=_*Math.sin(y);f.push(M-E,-.383,w-C,M+E,-.383,w+C,M+b,-.38+x,w+.51*b);let U=l();g.push(0,0,U,1,0,U,.5,1,U),v.push(A,A+1,A+2)}for(let M=0;M<1680;M++){let w=l()*18-9.83,_=l()*20-21.658,x=M<234;x?_=-21.71+l()**1.5*1.381:M<430&&(w=l()>.5?8.23-l()**2:-9.699+l()**2);let y=l()*.761+.423;M>=740&&(w=-6.93+l()*8.61,_=-21.467+l()*13.352);let b=x?14:7;for(let A=0;A<b;A++)m(w+(l()-.5)*.255,_+(l()-.5)*.157,.006+.009*l(),y*(x?.174:.043)*(.25+.76*l()),l()*Math.PI,(l()-.5)*(x?.112:.04))}let d=new it;d.setAttribute("position",new Oe(f,3)),d.setAttribute("blade",new Oe(g,3)),d.setIndex(v);let S=new lt({side:mt,uniforms:c,vertexShader:`
+    }`});n(new at(67,44),u,0,-.38,-22.51,h).rotation.x=-Math.PI*.5;let p=r([.003,.027,.039],0,.47);s([[-2.742,-.344,-17.01],[-3.13,-.353,-17.19],[-3.92,-.356,-17.51],[-5.66,-.353,-17.64],[-6.3,-.366,-16.93],[-7.064,-.36,-15.98],[-8.673,-.36,-15.296],[-9.188,-.36,-12.1],[-9.047,-.36,-8.84],[-9.52,-.367,-4.607],[-9.442,-.367,-2.059]],.014,p,h),o(h);let f=[],g=[],v=[];function m(M,w,_,x,y,b){let A=f.length/3,E=_*Math.cos(y),C=_*Math.sin(y);f.push(M-E,-.383,w-C,M+E,-.383,w+C,M+b,-.38+x,w+.51*b);let U=l();g.push(0,0,U,1,0,U,.5,1,U),v.push(A,A+1,A+2)}for(let M=0;M<1680;M++){let w=l()*18-9.83,_=l()*20-21.658,x=M<234;x?_=-21.71+l()**1.5*1.381:M<430&&(w=l()>.5?8.23-l()**2:-9.699+l()**2);let y=l()*.761+.423;M>=740&&(w=-6.93+l()*8.61,_=-21.467+l()*13.352);let b=x?14:7;for(let A=0;A<b;A++)m(w+(l()-.5)*.255,_+(l()-.5)*.157,.006+.009*l(),y*(x?.181:.062)*(.31+.72*l()),l()*Math.PI,(l()-.5)*(x?.112:.04))}let d=new it;d.setAttribute("position",new Oe(f,3)),d.setAttribute("blade",new Oe(g,3)),d.setIndex(v);let S=new lt({side:mt,uniforms:c,vertexShader:`
      attribute vec3 blade;
      uniform vec4 weather;
      varying float light;varying vec3 p;

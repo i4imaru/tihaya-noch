@@ -5782,6 +5782,19 @@ L*=1.-.19*smoothstep(.43,1.53,lum)*sky;
    vec3 lightY=roomRadiance(py,rayY,roughnessFactor,courtLight.x,3.);
    lightY+=vec3(.091,.339,.542)*sheenY*(1.-.53*drizzle);
    outgoingLight+=lightY*strengthY;
+
+    vec2 walk=vec2(py.x-.82-.185*py.z,py.z+2.86);
+    float lane=exp(-walk.x*walk.x*1.22-walk.y*walk.y*.109);
+    float skySlot=smoothstep(-5.95,-4.41,py.z)*(1.-smoothstep(-.76,.04,py.z));
+    float tooth=clamp(.65+.85*mineral+.32*hollow,.28,1.18);
+    float profile=max(0.,dot(ny,normalize(vec3(.37,.73,-.84))));
+    float windowTrace=exp(-3.41*abs(py.x-.39-.26*py.z))*smoothstep(-5.9,-4.19,py.z);
+    float glossY=smoothstep(.08,.84,1.-roughnessFactor)*(.49+.51*wetY);
+    outgoingLight+=vec3(.055,.132,.209)*(.17+.84*lane)*tooth*skySlot*(.26+profile*profile);
+    outgoingLight+=vec3(.108,.219,.299)*glossY*max(.0,ny.y)*skySlot*(.15+.81*lane)*(.64+.36*grazing);
+    outgoingLight+=vec3(.069,.032,.009)*windowTrace*(.24+glossY)*max(0.,ny.y);
+
+
   `,`
    // The narrow contact and wider moon penumbra also attenuate the
    // environment light, which is not present in the directional shadow map.
@@ -5873,7 +5886,7 @@ L*=1.-.19*smoothstep(.43,1.53,lum)*sky;
    float moonY=smoothstep(.067,.81,ny.y)*(.63+.27*max(.0,-ny.x));
    outgoingLight+=glassY*wetY;
    outgoingLight+=vec3(.168,.66,.841)*fleckY*wetY;
-   outgoingLight+=vec3(.074,.236,.399)*moonY*lipY;
+   outgoingLight+=vec3(.041,.122,.21)*moonY*lipY;
    outgoingLight+=vec3(.009,.028,.052)*(motif+.228*outerY)*smoothstep(.081,.188,hY);
   `),c=t("sugi",11961955,.839,.68,{emissive:263688}),l=mr(t("sugi",12297860,.757,.59),e,"agedwood","",`
    float coldY=exp(-abs(py.x+1.791)*3.47-abs(py.z+2.714)*1.312);
@@ -6386,7 +6399,7 @@ void main(){
  }else{
    float windowEdge=smoothstep(1.34,1.78,pS.y)*(1.-smoothstep(2.16,2.528,pS.y));
    float sheenRoof=exp(-abs(pS.x-1.196)*2.726)*smoothstep(1.821,1.973,pS.y)*(1.-smoothstep(2.113,2.425,pS.y));
-   outgoingLight+=vec3(.031,.158,.361)*sheenRoof*(.34+.66*abs(nS.y));
+   outgoingLight+=vec3(.064,.239,.417)*sheenRoof*(.34+.66*abs(nS.y));
    indirect+=vec3(.076,.398,.921)*windowEdge*exp(-abs(pS.x+1.744)*3.81)*smoothstep(-4.3,-1.2,pS.z);
    float nearYard=1.-smoothstep(2.25,4.35,-pS.z);
    float glowS=exp(-pow(abs(pS.x-1.+.17*pS.z),2.)*1.73);
@@ -6396,6 +6409,14 @@ void main(){
    indirect+=vec3(.038,.112,.229)*max(.0,nS.x+.22*nS.z);
    indirect+=vec3(.099,.163,.295)*max(0.,nS.y)*smoothstep(1.61,2.05,pS.y);
    outgoingLight+=vec3(.046,.124,.223)*reflected*(.18+.67*viewRim);
+
+    float eave=smoothstep(1.84,2.14,pS.y)*(1.-smoothstep(2.14,2.57,pS.y));
+    float gateEdge=smoothstep(-6.48,-4.87,pS.z)*(1.-smoothstep(-4.75,-.4,pS.z));
+    outgoingLight+=vec3(.024,.074,.139)*eave*gateEdge*(.16+.84*max(.0,nS.y))*(.32+.68*viewRim);
+    float doorstep=exp(-abs(pS.z+.196)*8.)*(1.-smoothstep(.11,.18,abs(pS.y)))*exp(-abs(pS.x-1.)*1.69);
+    outgoingLight+=vec3(.031,.092,.146)*doorstep*(.26+.74*max(0.,nS.y));
+
+
    outgoingLight+=vec3(.024,.068,.121)*viewRim*(.25+.75*nearYard)*max(0.,-nS.x);
  }
  outgoingLight+=indirect*(.075+.86*diffuseColor.rgb);
@@ -6470,6 +6491,11 @@ void main(){
     if(abs(lamina.w-1.)<.5){
      float leftMask=saturate(1.-smoothstep(1.63,2.426,gardenRest.x));
      float litTip=.35+.65*leftMask;
+
+    float bank=smoothstep(.021,.34,gardenRest.y)*(1.-smoothstep(.84,1.39,gardenRest.y));
+    lightL+=vec3(.038,.107,.136)*bank*(.2+.8*leftMask)*(.15+.73*sideL+.26*sheen)*(.48+.62*surface.b);
+
+
      float facingSky=saturate(dot(N,vec3(-.39,.902,.126)));
      float raised=(.3+.7*surface.b)*(.21+.79*smoothstep(.04,.77,vRoughnessMapUv.y));
      vec3 cool=vec3(.083,.253,.464)*litTip;

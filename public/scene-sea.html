@@ -5631,6 +5631,18 @@ vec3 moonlitClouds(vec3 sky,vec3 ray,float angle,float haze,float t,float rain){
       c+=broad*vec3(.014,.068,.106)*rim*max(.0,1.-dot(N,v))*(.36+nl);
       c*=.56+.54*texel.a+.21*nl;
       c+=C*vec3(1.44,2.01,1.08)*transmission;
+
+      float silver=clamp(.24+.54*max(0.,dot(-N,moonDir))+.22*nl,.0,1.);
+      float uplight=smoothstep(-.67,.82,N.y);
+      float broadSky=(.43+.57*smoothstep(.0,.89,uv.x))*(.48+.52*texel.a);
+      float margin=smoothstep(.69,.975,uv.y)*(.63+.37*folded);
+      float bladeVeins=(1.+folded*1.35+vein*.42);
+      float airy=smoothstep(3.,16.,dist);
+      c+=vec3(.01,.033,.059)*airy*(.31+.69*broadSky);
+      c+=mix(vec3(.019,.065,.114),vec3(.024,.105,.122),broad)*silver*broadSky*bladeVeins*
+          (.30+.55*uplight+margin*(.84+.51*nl))*(1.-.33*wet);
+
+
       c+=vec3(.32,.68,.94)*(min(.29,D*F*G*nl)*.42+.081*rim*rim);
 
 

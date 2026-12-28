@@ -6062,7 +6062,14 @@ attribute vec3 eye;varying vec3 vEye;
  vec3 N=inverseTransformDirection(normal,viewMatrix);
  vec2 p=M.xy/M.w*.5+.5+N.xz*vec2(.113,.173);
  float grain=texture2D(roughnessMap,vMapUv*3.1).g-.45;
- float blur=clamp(2.81+2.52*grain+.47*(1.-f),2.12,4.27);
+
+  vec2 grainUV=W.xz*vec2(1.66,.715)+N.xz*.052;
+  vec3 vinylWear=texture2D(roughnessMap,grainUV).rgb;
+  float softGrain=clamp((vinylWear.b-.5)*.81+1.23*grain+.36*(vinylWear.r-.62),-.46,.46);
+  float tooth=clamp(.875-.66*softGrain,.59,1.13);
+
+
+ float blur=clamp(3.03+2.74*grain+.51*(1.-f)+softGrain,2.15,4.65);
  vec3 refl=textureLod(mirror,p,blur).rgb;
  refl+=textureLod(mirror,p,blur+1.6).rgb*.41;
  vec2 xy=W.xz-vec2(.0,.665);
@@ -6080,15 +6087,22 @@ attribute vec3 eye;varying vec3 vEye;
  ao*=(1.-.58*wardrobe)*(1.-.46*wall);
  float contact=exp(-length((W.xz-vec2(-.83,2.187))*vec2(4.,9.2)));
  float matEdge=exp(-length((W.xz-vec2(-1.51,2.28))*vec2(5.,6.)));
- ao*=1.-.6*max(contact,matEdge);
+
+  vec2 seat=abs(W.xz-vec2(-.741,1.742));
+  vec2 fabric=W.xz-vec2(-1.478,2.302);
+  vec2 hem=abs(mat2(.973,.231,-.231,.973)*fabric);
+  float tucked=length(max(vec2(0.),hem-vec2(.176,.122)));
+  float rail=length(max(vec2(0.),seat-vec2(.321,.178)));
+  ao*=1.-.68*max(contact,matEdge);
+  ao*=(1.-.40*exp(-155.*tucked*tucked))*(1.-.34*exp(-132.*rail*rail));
  vec2 ageUV=vMapUv*vec2(.634,1.)+N.xz*.08;
  float stain=texture2D(roughnessMap,ageUV).r-.5;
  float grime=texture2D(roughnessMap,ageUV*5.).g-.5;
  float burnish=clamp(.65+.9*stain+grime*.36,.51,1.26);
- vec3 image=refl*shine*(1.87-1.5*grain)*burnish*reflectOn;
+ vec3 image=refl*shine*(1.68-1.42*grain)*burnish*reflectOn*tooth;
  vec3 entry=vec3(.258,.507,.668)*(.161*door+.033*path);
  vec3 rad=vec3(.299,.165,.009)*glow*lampOn;
- outgoingLight=ao*(outgoingLight+image+(rad+entry)*(.89+.84*grain)*stairs);
+ outgoingLight=ao*(outgoingLight+image+(rad+entry)*(.82+.74*grain)*stairs*tooth);
  float iron=abs(fract((W.x+.32*W.z)/.15)-.5);
  float bands=1.-smoothstep(.015,.26,iron);
  vec3 coldBounce=vec3(.067,.123,.097)*(1.-.4*bands)*exp(-abs(W.x-.18)*2.5-W.z*.52);
@@ -6096,6 +6110,8 @@ attribute vec3 eye;varying vec3 vEye;
  outgoingLight+=ao*(coldBounce+darkFloor)*stairs*edges;
  vec3 lowerDoor=vec3(.057,.119,.182)*(1.-smoothstep(.19,1.91,W.z))*smoothstep(-.77,-.331,W.x)*(1.-smoothstep(.48,.79,W.x));
  outgoingLight+=lowerDoor*(1.-.17*bands)*ao;
+ outgoingLight*=mix(1.,.905-.26*softGrain,smoothstep(.44,2.2,W.z));
+
  outgoingLight*=vec3(1.+.129*grime+.12*stain,1.+.17*grime,1.-.085*stain);
  outgoingLight.b*=1.-lampOn*.209*(1.-smoothstep(-1.42,-.697,W.x));
  
