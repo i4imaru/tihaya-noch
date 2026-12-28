@@ -6058,14 +6058,29 @@ float energy=dot(leaf,vec3(.21,.62,.17));
  octave(macro,4,1,.77);octave(macro,9,1,.35)
  octave(field,7,2,1.04);octave(field,14,4,.63);octave(field,27,6,.34)
  octave(grain,13,5,1.05);octave(grain,26,10,.5);octave(grain,55,17,.27)
+ // Periodic clusters of rounded lobes, stored once in the density field.
+ const crowns=new Float32Array(stride)
+ for(let scale of [7,15]){
+  let grid=Array.from({length:scale*scale},()=>[.06+rand()*.88,.06+rand()*.88,.64+.48*rand()])
+  for(let z=0;z<N;z++)for(let x=0;x<N;x++){
+   const u=(x+.5)*scale/N,v=(z+.5)*scale/N
+   let best=0
+   for(let j=Math.floor(v)-1;j<=Math.floor(v)+1;j++)for(let i=Math.floor(u)-1;i<=Math.floor(u)+1;i++){
+    const p=grid[((j+scale)%scale)*scale+(i+scale)%scale]
+    best=Math.max(best,p[2]-1.68*((u-i-p[0])**2+(v-j-p[1])**2))
+   }
+   crowns[z*N+x]+=(Math.sqrt(best)-.62)*(scale===7?.49:.23)
+  }
+ }
  const data=new Uint8Array(count*4)
  for(let y=0;y<H;y++){
   const h=(y+.5)/H
-  const bottom=ramp(.015,.22,h),top=1-ramp(.39,.98,h)
+  const bottom=ramp(.012,.19,h),top=1-ramp(.59,.986,h)
   for(let i=0;i<stride;i++){
    const k=y*stride+i
-   const mass=macro[i]+field[k]+.29*grain[k]-.063-.36*(1-bottom)-.49*(1-top)
-   const d=bottom*top*ramp(-.086,.164,mass)
+   const bulge=1-4*(h-.48)*(h-.48)
+   const mass=macro[i]+field[k]*.84+.24*grain[k]+crowns[i]*(.36+.64*h)-.081-.19*(1-bulge)-.41*(1-bottom)-.43*(1-top)
+   const d=bottom*top*ramp(-.104,.097,mass)
    field[k]=d
    data[4*k]=Math.round(255*d)
    data[4*k+3]=Math.round(255*clamp(.5+.96*grain[k]))
@@ -6074,7 +6089,7 @@ float energy=dot(leaf,vec3(.21,.62,.17));
  // Integrate light extinction along the path toward the moon and the open sky.
  // All offsets are in lattice cells, including the curvature of the shell.
  const taps=[.034,.093,.173,.285,.44,.68,1.01].map((s,i)=>[
-  Math.round(-0.1652*s*N/3.8),Math.round(-0.9803*s*N/3.8),Math.round((0.5069+.04*s)*s*H/.35),[.055,.07,.094,.132,.191,.28,.35][i]])
+  Math.round(-0.1652*s*N/3.8),Math.round(-0.9803*s*N/3.8),Math.round((0.5069+.04*s)*s*H/.56),[.055,.07,.094,.132,.191,.28,.35][i]])
  for(let z=0;z<N;z++)for(let x=0;x<N;x++){
   let cover=0
   for(let y=H-1;y>=0;y--){
@@ -6085,8 +6100,8 @@ float energy=dot(leaf,vec3(.21,.62,.17));
     if(h>=H)break
     depth+=tap[3]*field[h*stride+((N+z+tap[1])%N)*N+(N+x+tap[0])%N]
    }
-   data[4*k+1]=Math.round(255*Math.exp(-7.3*depth))
-   data[4*k+2]=Math.round(255*Math.exp(-3.1*cover))
+   data[4*k+1]=Math.round(255*(.79*Math.exp(-8.1*depth)+.21*Math.exp(-2.45*depth)))
+   data[4*k+2]=Math.round(255*Math.exp(-3.2*cover))
    cover+=field[k]*.8/H
   }
  }
@@ -6141,7 +6156,7 @@ float cloudShell(float h,float y){
 vec3 moonlitClouds(vec3 sky,vec3 ray,float angle,float haze,float t,float rain){
  if(ray.y<-.024)return sky;
  float elevation=max(ray.y,0.);
- float start=cloudShell(1.03,elevation),stop=cloudShell(1.38,elevation);
+ float start=cloudShell(.926,elevation),stop=cloudShell(1.486,elevation);
  float dt=(stop-start)/float(NIGHT_STEPS);
  float horizon=smoothstep(-.024,.071,ray.y);
  float glow=exp(-angle*5.5);
@@ -6159,25 +6174,25 @@ vec3 moonlitClouds(vec3 sky,vec3 ray,float angle,float haze,float t,float rain){
  rim*=1.-rain*.65;
  for(int k=0;k<NIGHT_STEPS;k++){
   float s=start+dt*(float(k)+.5);
-  float h=(s*(elevation+.045*s)-1.03)/.35;
+  float h=(s*(elevation+.045*s)-.926)/.56;
   vec2 p=ray.xz*(s/3.8)+flow;
   vec3 coord=vec3(p,h);
   vec4 bank=texture(nightBank,coord);
   float curl=texture(nightBank,coord*vec3(3.,3.,1.4)+vec3(-.00056*t,.0,.0013*t)).a-.5;
   float fine=texture(nightBank,coord*vec3(8.,8.,3.2)+vec3(.00089*t,.00023*t,.0)).a-.5;
-  float fray=.79*curl+.38*fine;
-  float rho=smoothstep(.19,.81,bank.r+fray*min(1.,bank.r*4.))+rain*.23*smoothstep(.02,.4,h)*(1.-h);
-  float optical=dt*(14.+3.*rain)*rho;
+  float fray=.55*curl+.21*fine;
+  float rho=smoothstep(.135,.73,bank.r+fray*min(1.,bank.r*4.))+rain*.115*smoothstep(.02,.4,h)*(1.-h);
+  float optical=dt*(17.+2.*rain)*rho;
   float absorb=1.-exp(-optical);
-  float lit=bank.g*bank.g*(1.17-.52*rho)*(1.-.97*fray);
-  float soft=bank.b*(.25+.75*h);
-  vec3 scatter=fill*(.61+.62*soft)+vec3(.013,.032,.072)*soft;
-  scatter+=rim*(1.28*lit+.087*soft+.012*bank.g);
+  float lit=bank.g*(.22+.78*bank.g)*(1.12-.69*rho)*(1.-.97*fray);
+  float soft=bank.b*(.47+.53*h);
+  vec3 scatter=fill*(.69+.67*soft)+vec3(.017,.048,.105)*soft;
+  scatter+=rim*(.93*lit+.081*soft+.025*bank.g);
   colour+=trans*absorb*scatter;
   trans*=1.-absorb;
   if(trans<.011)break;
  }
- return mix(sky,sky*trans+colour*vec3(1.02,1.14,1.24),horizon*0.880);
+ return mix(sky,sky*trans+colour*vec3(1.02,1.14,1.24),horizon*0.965);
 }
 
 
@@ -6221,7 +6236,7 @@ vec3 moonlitClouds(vec3 sky,vec3 ray,float angle,float haze,float t,float rain){
      sky+=vec3(.047,.199,.339)*exp(-a*16.)*(1.-rain*.74);
      gl_FragColor=vec4(sky,1.);
      ${S}
-   }`,{side:Pn,depthWrite:!1,depthTest:!0,uniforms:{nightBank:{value:moonBank},bankOrigin:{value:[0.58337,0.29252]},vapor:b}}),E=w("\u041B\u0443\u043D\u0430 \u0438 \u043E\u0431\u043B\u0430\u043A\u0430",new vi(2,2,2),T,98);E.position.y=-250,E.frustumCulled=!1,E.raycast=()=>{};let L=A(`
+   }`,{side:Pn,depthWrite:!1,depthTest:!0,uniforms:{nightBank:{value:moonBank},bankOrigin:{value:[0.20588,0.17647]},vapor:b}}),E=w("\u041B\u0443\u043D\u0430 \u0438 \u043E\u0431\u043B\u0430\u043A\u0430",new vi(2,2,2),T,98);E.position.y=-250,E.frustumCulled=!1,E.raycast=()=>{};let L=A(`
    attribute float kind; varying float surface; varying vec3 stoneN;
    attribute vec3 tint; centroid varying vec3 vTint; centroid varying vec3 wp;
    uniform float t;
