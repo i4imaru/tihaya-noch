@@ -284,7 +284,53 @@ form input::-webkit-inner-spin-button{appearance:none}
 .mode3 svg{height:16px;width:16px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linejoin:round}
 @media(max-width:560px){.mode3 button,.mode3 span{padding:0 9px;font-size:12px;gap:4px}}
 @media(max-width:370px){.mode3 svg{display:none}.mode3 button,.mode3 span{padding:0 7px}}
- header .mode3{flex-shrink:0}@media(max-width:370px){header.chrome{padding-inline:7px}header .actions{gap:3px}}</style><meta name="robots" content="noindex"><style>#bake-test{display:none!important}</style><style>#progress3{width:min(224px,61vw);height:4px;border-radius:4px;background:#a7bce42b;box-shadow:0 0 0 1px #e6ecff09}#progress3 i{display:block;width:4%;height:100%;border-radius:4px;background:linear-gradient(90deg,#afa6ac,#f9d8a1 82%,#fff0d6);box-shadow:0 0 11px #ffd19666;transition:width .23s ease-out}#load #progress3{margin-top:17px}#load small{max-width:85vw;text-align:center}@media(prefers-reduced-motion:reduce){#progress3 i{transition:none}}</style><script>(()=>{
+ header .mode3{flex-shrink:0}@media(max-width:370px){header.chrome{padding-inline:7px}header .actions{gap:3px}}</style><meta name="robots" content="noindex"><style>#bake-test{display:none!important}</style><style>#viewer3 #wait3,body #load{
+ isolation:isolate;overflow:hidden;text-align:center;
+ background:radial-gradient(ellipse at 50% 108%,#4a455c 0%,transparent 42%),radial-gradient(ellipse at 50% 77%,#1d3556 0%,#101d35 51%,#070d1d 90%);color:#ffebc9
+}
+.skyNight{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.skyNight:before,.skyNight:after{content:"";position:absolute;inset:0;background-image:radial-gradient(1.3px at 9% 29%,#b5cdf7 40%,transparent 100%),radial-gradient(1px at 71% 21%,#fff5cd 40%,transparent),radial-gradient(1.2px at 40% 66%,#aac9ff 40%,transparent),radial-gradient(.9px at 89% 93%,#fff3de 40%,transparent);background-size:275px 209px;opacity:.5;mask-image:linear-gradient(black,transparent 97%)}
+.skyNight:after{background-size:197px 163px;opacity:.26;transform:scaleX(-1)}
+.skyNight svg{width:100%;height:clamp(62px,20vh,260px);position:absolute;bottom:-1px;left:0;opacity:.82}
+#wait3 .loadingInner{gap:clamp(14px,3vh,30px)}
+#waitTitle3,#load>span{color:#fff1d6;text-shadow:0 1px 18px #fbc7861f}
+#waitStatus:empty{display:none}
+#wait3 #cancel3{background:#0b152961;border-color:#c3d9fb3d;color:#e3eaf9}
+#wait3 #cancel3:hover{background:#20324c;border-color:#c3d9fb80}
+#load small{max-width:85vw;text-align:center}
+#progress3{width:min(380px,83vw,71vh);display:grid;justify-items:center;gap:8px}
+#progress3[hidden]{display:none}
+#progress3 .dipper{display:block;width:100%;height:auto;overflow:visible}
+.starThread{filter:drop-shadow(0 0 4px #fac18c99)}
+.lodestar{fill:#b5cbe7;opacity:.6;transition:opacity .22s,fill .22s}
+.lodestar :is(path,circle:first-child){opacity:0;transition:opacity .24s}
+.lodestar.burning{fill:#fff6da;opacity:1}
+.lodestar.burning :is(path,circle:first-child){opacity:1}
+.starPct{display:flex;align-items:center;justify-content:center;gap:14px;color:#ffe5ba;font:500 15px/1.5 Nunito,system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.08em}
+.starPct:before,.starPct:after{content:"";width:48px;height:1px;background:linear-gradient(90deg,transparent,#fdd5a452)}
+.starPct:after{transform:rotate(180deg)}
+#wait3 #close3.orbBtn,#load a.roomHome{
+ box-sizing:border-box;position:absolute;top:calc(16px + env(safe-area-inset-top,0px));left:auto;right:calc(18px + env(safe-area-inset-right,0px));width:auto;height:48px;
+ padding:3px 17px 3px 4px;gap:10px;border-radius:28px;border:1px solid #e8c89561;
+ background:linear-gradient(105deg,#253a5bdb,#0e192deb 65%);color:#ffeac4;
+ box-shadow:inset 0 1px #fff3cd12,0 5px 22px #03091840;transition:border-color .26s,box-shadow .26s;touch-action:manipulation
+}
+#wait3 #close3.orbBtn svg,#load a.roomHome svg{width:38px;height:38px;flex:none;border-radius:50%;overflow:hidden;stroke:none;fill:none;background:radial-gradient(ellipse at 48% 85%,#ac8067,#304d80 55%,#16223d 90%);box-shadow:0 0 0 1px #ffda9338}
+.litPane{filter:drop-shadow(0 0 2px #ffae46);transition:filter .25s}
+:is(#wait3 #close3.orbBtn,#load a.roomHome):is(:hover,:focus-visible){border-color:#ffdaa4bf;box-shadow:0 0 20px #f5bb6221,inset 0 0 18px #faca7b0e}
+:is(#wait3 #close3.orbBtn,#load a.roomHome):is(:hover,:focus-visible) .litPane{filter:drop-shadow(0 0 4px #ffb13e) brightness(1.35)}
+:is(#wait3 #close3.orbBtn,#load a.roomHome):focus-visible{outline:2px solid #ffe4a8;outline-offset:3px}
+:is(#wait3 #close3.orbBtn,#load a.roomHome):active{background:#2a3950}
+@media(max-width:600px){.skyNight svg{width:165%;left:-30%}#wait3 #close3.orbBtn,#load a.roomHome{top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px))}}
+@media(max-height:520px){
+ #wait3 .loadingInner{gap:6px}#waitTitle3,#load>span{font-size:clamp(22px,6vh,30px)}
+ #progress3{width:min(53vh,65vw);gap:0}#viewer3 #wait3,body #load{box-sizing:border-box;padding-top:54px}
+ #wait3 #close3.orbBtn,#load a.roomHome{top:6px;height:44px}
+}
+@media(prefers-reduced-motion:reduce){#progress3 *,#wait3 #close3.orbBtn,#load a.roomHome,.litPane{transition:none}}
+@keyframes stillStar{from{opacity:.5}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){.starTip circle:first-child{animation:stillStar 1.65s ease-in-out infinite alternate}}
+@media(max-height:360px){#wait3 #waitTitle3{font-size:22px}#wait3 .loadingInner{gap:4px}#progress3{width:44vh}}</style><script>(()=>{
  const map=new Image()
  map.decoding='async'
  const settled=new Promise(resolve=>{
@@ -530,7 +576,49 @@ header.chrome .actions #aimPhone[aria-pressed=true]{color:#ffe0ac;border-color:r
 <div id="curtain"></div>
 <div id="shade"></div>
 </main>
-<div id="load"><a class="roomHome" href="/" aria-label="На главную"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10.1 12 3l9 7.1v9.1a1.8 1.8 0 0 1-1.8 1.8H15v-7H9v7H4.8A1.8 1.8 0 0 1 3 19.2Z"/></svg><span>На главную</span></a><div class="crescent">☾</div><span>Тихая ночь</span><small id="loading">Зажигаем фонарь…</small><div id="progress3" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="4" aria-labelledby="loading"><i></i></div></div><script>{function update3(p){const el=document.getElementById('progress3');el.setAttribute('aria-valuenow',p);el.firstElementChild.style.width=p+'%'};const embedded=parent!==window;let prev=4;window.roomProgress=p=>{if(p<=prev)return;prev=p;update3(p);if(embedded)parent.postMessage({type:"tn:progress",value:p},location.protocol==="file:"?"*":location.origin)};window.roomProgress(9);new MutationObserver((m,o)=>{if(document.body.classList.contains("ready")){o.disconnect();window.roomProgress(100)}}).observe(document.body,{attributes:true,attributeFilter:["class"]})}</script>
+<div id="load"><div aria-hidden="true" class="skyNight"><svg viewBox="0 0 1200 190" preserveAspectRatio="none"><path fill="#1d304e" d="M0 190L0 93L10 99L20 108L30 112L40 117L50 124L60 124L70 124L80 126L90 122L100 120L110 119L120 120L130 118L140 115L150 117L160 114L170 117L180 118L190 122L200 125L210 124L220 123L230 122L240 126L250 118L260 120L270 114L280 109L290 103L300 94L310 87L320 85L330 79L340 77L350 73L360 75L370 78L380 80L390 80L400 87L410 87L420 93L430 95L440 92L450 97L460 94L470 92L480 89L490 90L500 85L510 83L520 84L530 82L540 86L550 87L560 90L570 91L580 95L590 95L600 99L610 105L620 101L630 102L640 105L650 101L660 98L670 94L680 86L690 80L700 78L710 70L720 68L730 60L740 60L750 56L760 58L770 57L780 59L790 62L800 64L810 68L820 70L830 68L840 70L850 65L860 64L870 65L880 64L890 64L900 63L910 58L920 64L930 64L940 68L950 76L960 77L970 84L980 95L990 102L1000 108L1010 116L1020 118L1030 126L1040 126L1050 131L1060 126L1070 130L1080 128L1090 126L1100 120L1110 121L1120 117L1130 115L1140 116L1150 118L1160 123L1170 124L1180 124L1190 122L1200 127V190Z"/><path fill="#15243d" d="M0 190L0 149L10 149L20 152L30 151L40 153L50 148L60 141L70 138L80 136L90 129L100 122L110 117L120 107L130 103L140 98L150 94L160 96L170 96L180 90L190 97L200 94L210 100L220 99L230 101L240 100L250 102L260 102L270 101L280 99L290 94L300 95L310 91L320 92L330 90L340 90L350 96L360 95L370 102L380 102L390 108L400 115L410 120L420 124L430 127L440 124L450 126L460 125L470 124L480 124L490 118L500 114L510 108L520 108L530 107L540 103L550 102L560 101L570 103L580 107L590 105L600 110L610 109L620 109L630 115L640 110L650 108L660 111L670 109L680 104L690 101L700 102L710 101L720 100L730 99L740 99L750 102L760 104L770 115L780 117L790 126L800 130L810 136L820 140L830 141L840 145L850 150L860 149L870 150L880 149L890 148L900 141L910 143L920 139L930 143L940 143L950 146L960 141L970 144L980 145L990 147L1000 150L1010 147L1020 145L1030 147L1040 143L1050 136L1060 132L1070 127L1080 121L1090 111L1100 107L1110 100L1120 98L1130 92L1140 89L1150 89L1160 87L1170 88L1180 93L1190 95L1200 93V190Z"/><path fill="#101b31" d="M0 190L0 146L10 149L20 146L30 146L40 145L50 141L60 134L70 132L80 126L90 120L100 113L110 108L120 107L130 100L140 100L150 98L160 98L170 101L180 107L190 109L200 112L210 115L220 121L230 126L240 131L250 134L260 136L270 133L280 136L290 130L300 130L310 131L320 131L330 133L340 135L350 137L360 138L370 143L380 142L390 148L400 153L410 153L420 155L430 159L440 161L450 155L460 157L470 151L480 146L490 144L500 138L510 134L520 132L530 131L540 129L550 129L560 128L570 131L580 135L590 135L600 139L610 144L620 143L630 147L640 146L650 151L660 147L670 150L680 145L690 148L700 147L710 145L720 144L730 145L740 147L750 154L760 157L770 160L780 168L790 169L800 173L810 177L820 183L830 181L840 182L850 181L860 179L870 176L880 175L890 166L900 162L910 156L920 155L930 154L940 149L950 148L960 143L970 146L980 143L990 140L1000 143L1010 143L1020 137L1030 134L1040 135L1050 126L1060 123L1070 121L1080 112L1090 108L1100 103L1110 103L1120 97L1130 95L1140 97L1150 100L1160 102L1170 106L1180 112L1190 117L1200 120V190Z"/><path fill="#0c1527" d="M0 190L0 188L10 190L20 194L30 192L40 196L50 193L60 197L70 197L80 191L90 192L100 185L110 184L120 178L130 179L140 174L150 174L160 173L170 170L180 173L190 173L200 170L210 173L220 169L230 168L240 170L250 165L260 164L270 161L280 157L290 156L300 157L310 151L320 153L330 150L340 146L350 148L360 151L370 152L380 154L390 158L400 160L410 165L420 164L430 167L440 169L450 168L460 166L470 170L480 168L490 165L500 162L510 166L520 162L530 159L540 158L550 159L560 162L570 161L580 161L590 161L600 167L610 168L620 166L630 167L640 165L650 165L660 163L670 160L680 154L690 154L700 152L710 145L720 147L730 145L740 144L750 143L760 145L770 151L780 151L790 154L800 160L810 157L820 162L830 168L840 167L850 169L860 168L870 169L880 172L890 171L900 168L910 172L920 173L930 175L940 177L950 180L960 178L970 183L980 190L990 189L1000 193L1010 197L1020 199L1030 196L1040 195L1050 194L1060 195L1070 190L1080 190L1090 184L1100 181L1110 179L1120 176L1130 173L1140 170L1150 171L1160 169L1170 171L1180 171L1190 166L1200 168V190Z"/></svg></div><a class="roomHome" href="/" aria-label="На главную"><svg aria-hidden="true" viewBox="0 0 42 42" class="nightCottage">
+<path fill="#ffe5ae" d="M25 3a7 7 0 1 0 9 10 8 8 0 0 1-9-10Z"/>
+<path fill="#c6dfff" d="m10 7 .9 3.1L14 11l-3.1.9L10 15l-.9-3.1L6 11l3.1-.9ZM33 19l.6 1.9 1.9.6-1.9.6L33 24l-.6-1.9-1.9-.6 1.9-.6Z"/>
+<path d="M0 29 9 20l5 4 9-4 4 6 8-3 7 5v14H0Z" fill="#627fb0"/>
+<path d="M0 27q9 0 21 5l21-5v15H0Z" fill="#30456b"/>
+<path d="m25 20v-3h2v5M11 25l9-8 9 8v10H11Z" fill="#18213a" stroke="#ffe0ac" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M8 26 20 15l12 11" fill="none" stroke="#fff1cd" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="litPane" fill="#ffcf78" d="M17 25h2.5v3H17zm3.5 0H23v3h-2.5zM17 29h2.5v3H17zm3.5 0H23v3h-2.5z"/>
+<path d="M0 33q13-1 20 2t22-3v10H0Z" fill="#121d35"/></svg><span>На главную</span></a><span>Тихая ночь</span><small id="loading">Зажигаем фонарь…</small><div id="progress3" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="4" aria-labelledby="loading"><svg aria-hidden="true" class="dipper" viewBox="0 0 380 184" fill="none">
+<defs><radialGradient id="starAura"><stop stop-color="#ffe2a6" stop-opacity=".85"/><stop offset=".25" stop-color="#ffbf69" stop-opacity=".25"/><stop offset="1" stop-color="#ffb057" stop-opacity="0"/></radialGradient><linearGradient id="starlight"><stop stop-color="#b6d6ff"/><stop offset=".48" stop-color="#fff5ce"/><stop offset="1" stop-color="#ffd597"/></linearGradient></defs>
+<path d="M30 89L99 53L159 58L215 94L242 148L330 132L352 59L215 94" stroke="#c0d8ff" stroke-width=".85" stroke-opacity=".22" stroke-dasharray="2 5"/>
+<path d="M30 89L99 53L159 58L215 94L242 148L330 132L352 59L215 94" class="starThread" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="96" stroke="url(#starlight)" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.65"/>
+<g class="lodestar burning" data-at="0.00" transform="translate(30 89) scale(1.11)"><circle r="24" fill="url(#starAura)"/><circle r="3.1"/><path d="M0-12 1.5-1.6 10 0 1.5 1.6 0 12-1.5 1.6-10 0-1.5-1.6Z"/></g><g class="lodestar" data-at="13.60" transform="translate(99 53) scale(0.86)"><circle r="24" fill="url(#starAura)"/><circle r="3.1"/><path d="M0-12 1.5-1.6 10 0 1.5 1.6 0 12-1.5 1.6-10 0-1.5-1.6Z"/></g><g class="lodestar" data-at="24.13" transform="translate(159 58) scale(0.72)"><circle r="24" fill="url(#starAura)"/><circle r="3.1"/><path d="M0-12 1.5-1.6 10 0 1.5 1.6 0 12-1.5 1.6-10 0-1.5-1.6Z"/></g><g class="lodestar" data-at="35.77" transform="translate(215 94) scale(0.95)"><circle r="24" fill="url(#starAura)"/><circle r="3.1"/><path d="M0-12 1.5-1.6 10 0 1.5 1.6 0 12-1.5 1.6-10 0-1.5-1.6Z"/></g><g class="lodestar" data-at="46.32" transform="translate(242 148) scale(0.8)"><circle r="24" fill="url(#starAura)"/><circle r="3.1"/><path d="M0-12 1.5-1.6 10 0 1.5 1.6 0 12-1.5 1.6-10 0-1.5-1.6Z"/></g><g class="lodestar" data-at="61.95" transform="translate(330 132) scale(1)"><circle r="24" fill="url(#starAura)"/><circle r="3.1"/><path d="M0-12 1.5-1.6 10 0 1.5 1.6 0 12-1.5 1.6-10 0-1.5-1.6Z"/></g><g class="lodestar" data-at="75.28" transform="translate(352 59) scale(1.22)"><circle r="24" fill="url(#starAura)"/><circle r="3.1"/><path d="M0-12 1.5-1.6 10 0 1.5 1.6 0 12-1.5 1.6-10 0-1.5-1.6Z"/></g><g class="starTip" transform="translate(52 77)"><circle r="14" fill="url(#starAura)"/><circle r="2.1" fill="#fff4cc"/></g></svg><b class="starPct" aria-hidden="true">4%</b></div></div><script>{function update3(p){
+ const bar=document.getElementById('progress3');
+ if(!bar._sky){
+  const line=bar.querySelector('.starThread'),stars=bar.querySelectorAll('.lodestar'),label=bar.querySelector('.starPct');
+  const tip=bar.querySelector('.starTip'),points=[[30,89,0],[99,53,13.6],[159,58,24.13],[215,94,35.77],[242,148,46.32],[330,132,61.95],[352,59,75.28],[215,94,100]];
+  let value=4,id=0;
+  function paint(v){
+   value=v;
+   line.setAttribute('stroke-dashoffset',(100-v).toFixed(2));
+   const i=points.findIndex(a=>a[2]>=v),a=points[i-1],b=points[i],f=(v-a[2])/(b[2]-a[2]);
+   tip.setAttribute('transform','translate('+(a[0]+(b[0]-a[0])*f)+' '+(a[1]+(b[1]-a[1])*f)+')');
+   tip.style.display=v>=100?'none':'';
+   for(const star of stars)star.classList.toggle('burning',v>=Number(star.dataset.at));
+   const text=Math.round(v)+'%';
+   if(label.textContent!==text)label.textContent=text;
+  }
+  bar._sky=next=>{
+   cancelAnimationFrame(id);
+   bar.setAttribute('aria-valuenow',Math.round(next));
+   if(next<=value||matchMedia('(prefers-reduced-motion: reduce)').matches){paint(next);return}
+   const start=performance.now(),from=value,duration=next>=98?138:Math.min(1250,96+17*(next-from));
+   function step(now){
+    const t=Math.max(0,Math.min(1,(now-start)/duration));
+    paint(from+(next-from)*t*(2-t));
+    if(t<1)id=requestAnimationFrame(step);
+   }
+   id=requestAnimationFrame(step);
+  }
+ }
+ bar._sky(Math.max(4,Math.min(100,p)));
+};const embedded=parent!==window;let prev=4;window.roomProgress=p=>{if(p<=prev)return;prev=p;update3(p);if(embedded)parent.postMessage({type:"tn:progress",value:p},location.protocol==="file:"?"*":location.origin)};window.roomProgress(9);new MutationObserver((m,o)=>{if(document.body.classList.contains("ready")){o.disconnect();window.roomProgress(100)}}).observe(document.body,{attributes:true,attributeFilter:["class"]})}</script>
 <header class="chrome"><div class="entryLinks"><a class="roomHome" href="/" aria-label="На главную"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10.1 12 3l9 7.1v9.1a1.8 1.8 0 0 1-1.8 1.8H15v-7H9v7H4.8A1.8 1.8 0 0 1 3 19.2Z"/></svg><span>На главную</span></a><div class="mode3"><button id="back3">Оригинал</button><span><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 1 18 5.5V14.5L10 19 2 14.5V5.5Z M2 5.5 10 10 18 5.5 M10 10V19"/></svg>3D</span></div>
 <button id="bake-test" aria-pressed="true" title="Сравнить освещение · G">B · Отражённый свет</button>
 </div><div class="actions"><button id="pick3" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg><span></span></button>
