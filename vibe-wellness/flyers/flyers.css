@@ -66,3 +66,9 @@ h1{line-height:.96}h1 span{display:block}
 .early .wh{right:6.4cqw;bottom:5.2cqw;text-align:right;font-size:3.4cqw;line-height:1.4}.early .wh h2{font-size:5.4cqw;margin-bottom:1.2cqw}
 .calm .head{left:7.4cqw;top:22.5cqw}.calm h1{font-size:10.6cqw;line-height:1.02}
 .calm .foot{top:148cqw}.calm .foot h2{font-size:6.2cqw;margin-bottom:.8cqw}
+
+/* small flyer: the back has less text, set larger */
+.mini .act{grid-template-columns:15.4cqw 1fr;gap:4cqw;margin-bottom:1.7cqw}
+.mini .act time{font-size:3.1cqw}.mini .act h3{font-size:4.9cqw;margin:.4cqw 0 0}
+.mini li{font-size:2.55cqw;line-height:1.12;padding-right:1cqw}
+.mini .book{grid-template-columns:1fr 18.5cqw;gap:3cqw}.mini .book p{font-size:3cqw;line-height:1.36}.mini .book .p{font-size:3cqw}

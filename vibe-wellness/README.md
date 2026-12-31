@@ -31,7 +31,7 @@ wrangler.jsonc                         ссылка Revolut, цена, числ�
 
 ## Флаеры
 
-`flyers/print/vibe-flyer-a5-print.pdf`: А5, две стороны, вылеты 3 мм. Для своего принтера, без вылетов: `vibe-flyer-a5-2pages.pdf` (две страницы) и `vibe-flyer-a4-2up.pdf` (по два флаера на А4), их делает `node duplex.js` после `build.js`. `flyers/social/`: посты и сторис для Instagram. На сайт они не выкладываются.
+`flyers/print/vibe-flyer-a5-print.pdf`: А5, две стороны, вылеты 3 мм. Для своего принтера, без вылетов: `vibe-flyer-a5-2pages.pdf` (две страницы) и `vibe-flyer-a4-2up.pdf` (по два флаера на А4), их делает `node duplex.js` после `build.js`. Маленькие флаеры, четыре на А4: `vibe-flyer-small-4up.pdf` и `vibe-flyer-small-4up-75.pdf` (цена после 3 января), их делает сам `build.js`. `flyers/social/`: посты и сторис для Instagram. На сайт они не выкладываются.
 
 Рисунки берутся со страницы, тексты и цена вписаны в `flyers/build.js`. Пересобрать после правок: `SITE=https://ваш-адрес node build.js` в папке `flyers` (нужны `playwright`, `qrcode`, `pdf-lib`). `SITE` попадает в QR-код.
 

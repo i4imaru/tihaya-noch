@@ -5,6 +5,7 @@ const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const QR = require('qrcode');
 const { PDFDocument } = require('pdf-lib');
+const { fourUp } = require('./duplex');
 
 const SITE = process.env.SITE || 'https://vibe-wellness.i4imaru.workers.dev';
 const here = __dirname;
@@ -39,25 +40,39 @@ const { cloud, acts, gifts, bird, at, leaf, scallop, birds, art, scene, title, m
   const open = async (p, h) => { fs.writeFileSync(tmp, h); await p.goto('file://' + tmp); await p.evaluate(() => document.fonts.ready); };
 
   const p = await b.newPage({ viewport: { width: 1080, height: 1920 } });
-  for (const [k, name] of [['post', 'vibe-post'], ['story', 'vibe-story'], ['calm', 'vibe-story-simple'], ['early', 'vibe-post-early-bird']]) {
+  if (!process.env.ONLY_MINI) for (const [k, name] of [['post', 'vibe-post'], ['story', 'vibe-story'], ['calm', 'vibe-story-simple'], ['early', 'vibe-post-early-bird']]) {
     await open(p, html(...F[k]));
     await p.locator('.f').screenshot({ path: path.join(here, 'social', name + '.jpg'), type: 'jpeg', quality: 94 });
   }
   // Print: shadows become a 345 dpi picture, text and QR codes on top stay sharp vectors.
-  const hi = await b.newPage({ viewport: { width: 640, height: 900 }, deviceScaleFactor: 3.6 }), out = await PDFDocument.create();
-  for (const k of ['front', 'back']) {
-    const [cls, a, t] = F[k];
-    await open(hi, html(cls, a, t, k === 'back' ? '.t>*{visibility:hidden}.act svg,.gifts li{visibility:visible!important}.gifts li{color:transparent}' : '.t{visibility:hidden}'));
-    const pic = (await hi.locator('.f').screenshot({ type: 'jpeg', quality: 93 })).toString('base64');
-    await open(hi, html(cls, `<img class="photo" src="data:image/jpeg;base64,${pic}">`, t, '@page{size:154mm 216mm;margin:0}html,body{height:216mm;overflow:hidden}.f{width:154.3mm;height:216.4mm}.act svg,.gifts li svg{visibility:hidden}.gifts li{background:none!important}'));
-    const doc = await PDFDocument.load(await hi.pdf({ width: '154mm', height: '216mm', printBackground: true }));
-    if (doc.getPageCount() !== 1) throw new Error(k + ': more than one page');
-    const [pg] = await out.copyPages(doc, [0]), mm = 72 / 25.4, { width, height } = pg.getSize();
-    pg.setBleedBox(0, 0, width, height); pg.setTrimBox(3 * mm, 3 * mm, width - 6 * mm, height - 6 * mm);
-    out.addPage(pg);
+  const hi = await b.newPage({ viewport: { width: 640, height: 900 }, deviceScaleFactor: 3.6 });
+  const twoSided = async (sides, name) => {
+    const out = await PDFDocument.create(), hide = '.act svg,.gifts li{visibility:visible!important}.gifts li{color:transparent}';
+    for (const [cls, a, t] of sides) {
+      await open(hi, html(cls, a, t, cls.includes('back') ? '.t>*{visibility:hidden}' + hide : '.t{visibility:hidden}'));
+      const pic = (await hi.locator('.f').screenshot({ type: 'jpeg', quality: 93 })).toString('base64');
+      await open(hi, html(cls, `<img class="photo" src="data:image/jpeg;base64,${pic}">`, t, '@page{size:154mm 216mm;margin:0}html,body{height:216mm;overflow:hidden}.f{width:154.3mm;height:216.4mm}.act svg,.gifts li svg{visibility:hidden}.gifts li{background:none!important}'));
+      const doc = await PDFDocument.load(await hi.pdf({ width: '154mm', height: '216mm', printBackground: true }));
+      if (doc.getPageCount() !== 1) throw new Error(cls + ': more than one page');
+      const [pg] = await out.copyPages(doc, [0]), mm = 72 / 25.4, { width, height } = pg.getSize();
+      pg.setBleedBox(0, 0, width, height); pg.setTrimBox(3 * mm, 3 * mm, width - 6 * mm, height - 6 * mm);
+      out.addPage(pg);
+    }
+    out.setTitle(name);
+    return out.save();
+  };
+  const save = (file, bytes) => fs.writeFileSync(path.join(here, 'print', file), bytes);
+  if (!process.env.ONLY_MINI) save('vibe-flyer-a5-print.pdf', await twoSided([F.front, F.back], 'Yoga & Art Therapy Workshop, flyer A5'));
+  // Small flyers, four on A4: the same front and a back with larger, shorter text.
+  for (const [file, tag, head, sub] of [
+    ['vibe-flyer-small-4up.pdf', 'Early bird<b>€65</b>until 3 January', 'Early bird €65', 'until 3 January, €75 from 4 January'],
+    ['vibe-flyer-small-4up-75.pdf', 'Ticket<b>€75</b>per person', '€75 per person', ''],
+  ]) {
+    const front = [F.front[0], F.front[1], F.front[2].replace(/Early bird<b>.*?January/, tag)];
+    const back = ['a5 back mini', F.back[1], F.back[2].replace(/<\/h3><p>.*?<\/p>/g, '</h3>').replace(' Advance booking is essential!', '').replace(/ with (Natasha|Alina)/g, '<br>with $1')
+      .replace(/<h2>Early bird €65<\/h2><p class="p">.*?<\/p>/, `<h2>${head}</h2>${sub && `<p class="p">${sub}</p>`}`)];
+    save(file, await fourUp(await twoSided([front, back], 'flyer'), 'Yoga & Art Therapy Workshop, four small flyers on A4'));
   }
-  out.setTitle('Yoga & Art Therapy Workshop, flyer A5');
-  fs.writeFileSync(path.join(here, 'print/vibe-flyer-a5-print.pdf'), await out.save());
   fs.unlinkSync(tmp);
   await b.close();
 })().catch(e => { console.error(e); process.exit(1); });
