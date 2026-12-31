@@ -1,10 +1,11 @@
 // Two-page PDFs for double-sided printing, cut from the print shop file. Run after build.js: node duplex.js
 //   print/vibe-flyer-a5-2pages.pdf   A5, front and back, no bleed
 //   print/vibe-flyer-a4-2up.pdf      A4 landscape, two flyers a sheet: front + front, back + back
-const fs = require('fs'), path = require('path'), { PDFDocument, rgb } = require('pdf-lib');
+const fs = require('fs'), path = require('path'), { PDFDocument, rgb, degrees } = require('pdf-lib');
 const dir = path.join(__dirname, 'print'), mm = 72 / 25.4;
 
 // Four flyers on a portrait A4, centred so that both sides meet whichever edge the sheet goes in by.
+// The back is turned upside down: the printer hands the sheet back that way for the second side.
 // White margins stay outside the printer's dead zone; the colour runs 2 mm past the outer cuts.
 async function fourUp(bytes, title) {
   const src = await PDFDocument.load(bytes), out = await PDFDocument.create(); out.setTitle(title);
@@ -18,14 +19,15 @@ async function fourUp(bytes, title) {
   for (let i = 0; i < art.length; i += 4) {
     const p = out.addPage([210 * mm, 297 * mm]);
     spots.forEach(([right, top], n) => {
-      p.drawPage(art[i + n], { x: right ? X : X - w - bleed, y: top ? Y : Y - h - bleed, width: w + bleed, height: h + bleed });
+      const x = right ? X : X - w - bleed, y = top ? Y : Y - h - bleed, size = { width: w + bleed, height: h + bleed };
+      p.drawPage(art[i + n], i ? { x: 210 * mm - x, y: 297 * mm - y, rotate: degrees(180), ...size } : { x, y, ...size });
     });
     const line = (x1, y1, x2, y2) => p.drawLine({ start: { x: x1, y: y1 }, end: { x: x2, y: y2 }, thickness: .4, color: rgb(.35, .35, .35) });
     const a = bleed + .6 * mm, b = bleed + 4 * mm;
     for (const x of [X - w, X, X + w]) { line(x, Y + h + a, x, Y + h + b); line(x, Y - h - a, x, Y - h - b); }
     for (const y of [Y - h, Y, Y + h]) { line(X - w - a, y, X - w - b, y); line(X + w + a, y, X + w + b, y); }
   }
-  out.catalog.getOrCreateViewerPreferences().setDuplex('DuplexFlipLongEdge');
+  out.catalog.getOrCreateViewerPreferences().setDuplex('DuplexFlipShortEdge');
   out.catalog.getOrCreateViewerPreferences().setPrintScaling('None');
   return out.save();
 }
